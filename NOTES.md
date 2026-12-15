@@ -674,3 +674,16 @@ Structures page was dropped at the author's request (never committed).
 - Hearts: the generator picks 1 or 2 of the drawn chests (50/50, as today) to hold 1 Heart each, besides the normal loot; the other chests only have the wide loot. The total stays 1 or 2 per lab.
 - Ore: every one of the 10 markers always becomes an ore (iron 100, gold 50, diamond 25).
 - Draft of the list was shown to the author for approval (see the conversation; the final list is written here once approved).
+
+## 2026-12-15 — Lab redesign, step 3: the wide loot is written (branch `cleanup/2026-12`)
+
+- Data: `loot_table/chests/abandoned_lab.json` is now the table of a chest WITHOUT a Heart: 2-4 stacks by weight (total 206) from the approved list (old seeds/food 65, alchemy 40, potions 12, paper and books 26, tools 36, metals and gems 21, rare 6)
+  plus a second pool, a separate roll with `minecraft:random_chance` 0.005 (0.5% per chest) for 1 enchanted golden apple, the rarest item (the author asked for it as the rarest, 2026-12-15; a weight could not do it because the lightest weight is 1 of 206, about 1.5% per chest over its ~3 stacks).
+  New `loot_table/chests/abandoned_lab_heart.json`: 1 Heart + one roll of the wide table (by reference, so the list lives in one place; the rare apple can therefore also come out of a Heart chest).
+  `worldgen/processor_list/abandoned_lab_chests.json` now points the current processor to `abandoned_lab_heart`, so until the processor is rewritten a lab still has 1 or 2 chests with 1 Heart each, now with the wide loot. The bunker's table is unchanged.
+- Tests (2026-12-15): `LabChestGameTests`: the old "1 Heart and only food or seeds" test now checks the Heart table (1 Heart + 2-4 other stacks from the approved list, at most 1 rare apple); new `labLootHasNoHeartAndOnlyApprovedItems`
+  (6000 rolls: no Heart, 2-4 stacks, only approved items, every one of the 47 items and all 5 potions come up, apples between 10 and 60 in 6000 chests: measured 31/32, expected 30). `./gradlew --offline test runGameTestServer build`: 57 unit tests, **47** game tests pass
+  (46 - 1 + 2), jar 209,336 bytes.
+- Real client (`runSmokeWorldgenClient`, DONE, no loot error in the log): natural labs with 1-2 chests, every chest `hearts=1` and 2-17 other items (counts of items, not stacks); the contents were read from the block entities, nobody opened the chest screen.
+  Not looked at: the item names inside a chest in the GUI, potion tooltips, the lab in other biomes.
+- Docs: `CLAUDE.md` (loot spec, 47 server tests) and `README.md` (one sentence) updated.

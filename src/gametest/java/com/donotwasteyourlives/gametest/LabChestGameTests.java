@@ -56,11 +56,24 @@ public final class LabChestGameTests {
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation LAB = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "abandoned_lab");
     private static final ResourceLocation LAB_LOOT = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "chests/abandoned_lab");
+    /** The table of a chest that also holds a Heart (it includes {@link #LAB_LOOT}). */
+    private static final ResourceLocation LAB_HEART_LOOT = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "chests/abandoned_lab_heart");
     private static final ResourceLocation LAB_PROCESSORS = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "abandoned_lab_chests");
     private static final BoundingBox FOOTPRINT = new BoundingBox(4, 0, 8, 37, 22, 33);
     private static final Set<Integer> LEVELS = Set.of(2, 8);
-    private static final Set<net.minecraft.world.item.Item> SEEDS =
-        Set.of(Items.WHEAT_SEEDS, Items.BEETROOT_SEEDS, Items.MELON_SEEDS, Items.PUMPKIN_SEEDS);
+    /** The loot list approved by the author (2026-12-15): food and seeds as before, plus the laboratory-themed items. */
+    private static final Set<net.minecraft.world.item.Item> ALLOWED = Set.of(
+        Items.WHEAT_SEEDS, Items.BEETROOT_SEEDS, Items.MELON_SEEDS, Items.PUMPKIN_SEEDS, Items.BREAD, Items.APPLE, Items.CARROT,
+        Items.BAKED_POTATO, Items.COOKED_CHICKEN, Items.DRIED_KELP,
+        Items.GLASS_BOTTLE, Items.REDSTONE, Items.GLOWSTONE_DUST, Items.GUNPOWDER, Items.SUGAR, Items.SPIDER_EYE, Items.NETHER_WART,
+        Items.SLIME_BALL, Items.FERMENTED_SPIDER_EYE, Items.BLAZE_POWDER, Items.POTION,
+        Items.PAPER, Items.BOOK, Items.INK_SAC, Items.FEATHER, Items.WRITABLE_BOOK, Items.COMPASS, Items.CLOCK,
+        Items.TORCH, Items.IRON_NUGGET, Items.COAL, Items.BONE_MEAL, Items.STRING, Items.ARROW, Items.LEATHER, Items.SHEARS,
+        Items.FLINT_AND_STEEL, Items.BUCKET,
+        Items.COPPER_INGOT, Items.IRON_INGOT, Items.GOLD_NUGGET, Items.LAPIS_LAZULI, Items.GOLD_INGOT, Items.EMERALD,
+        Items.GOLDEN_CARROT, Items.GOLDEN_APPLE, Items.NAME_TAG, Items.EXPERIENCE_BOTTLE, Items.ENCHANTED_GOLDEN_APPLE);
+    private static final Set<String> POTIONS = Set.of("minecraft:regeneration", "minecraft:healing", "minecraft:night_vision",
+        "minecraft:water_breathing", "minecraft:swiftness");
 
     private LabChestGameTests() {}
 
@@ -74,29 +87,75 @@ public final class LabChestGameTests {
         return helper.getLevel().getStructureManager().get(LAB).orElseThrow(() -> new AssertionError("lab template missing"));
     }
 
+    private static LootTable table(GameTestHelper helper, ResourceLocation id) {
+        return helper.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
+    }
+
+    private static LootParams chestParams(GameTestHelper helper) {
+        return new LootParams.Builder(helper.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
+    }
+
+    /**
+     * A chest without a Heart: 2 to 4 stacks (plus the enchanted golden apple, a separate 0.5% roll per chest), only items of the
+     * approved list, and every item (and every potion) does come up.
+     */
     @GameTest(template = TEMPLATE)
-    public static void labLootHasExactlyOneHeartAndFoodOrSeeds(GameTestHelper helper) {
-        ResourceKey<LootTable> key = ResourceKey.create(Registries.LOOT_TABLE, LAB_LOOT);
-        LootTable table = helper.getLevel().getServer().reloadableRegistries().getLootTable(key);
-        LootParams params = new LootParams.Builder(helper.getLevel())
-            .withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
-        int minOthers = Integer.MAX_VALUE;
-        for (int i = 0; i < 500; i++) {
+    public static void labLootHasNoHeartAndOnlyApprovedItems(GameTestHelper helper) {
+        LootTable table = table(helper, LAB_LOOT);
+        LootParams params = chestParams(helper);
+        Set<net.minecraft.world.item.Item> seen = new java.util.HashSet<>();
+        Set<String> potions = new java.util.HashSet<>();
+        int apples = 0;
+        for (int i = 0; i < 6000; i++) {
+            List<ItemStack> stacks = table.getRandomItems(params);
+            long apple = stacks.stream().filter(s -> s.is(Items.ENCHANTED_GOLDEN_APPLE)).count();
+            apples += (int) apple;
+            check(helper, apple <= 1, "roll " + i + " gave " + apple + " enchanted golden apples");
+            check(helper, stacks.size() - apple >= 2 && stacks.size() - apple <= 4, "roll " + i + " gave " + stacks.size() + " stacks");
+            for (ItemStack stack : stacks) {
+                check(helper, !stack.is(ModItems.BEATING_HEART.get()), "a Heart came out of the plain lab loot");
+                check(helper, ALLOWED.contains(stack.getItem()), "unexpected item in lab loot: " + stack);
+                seen.add(stack.getItem());
+                if (stack.is(Items.POTION)) {
+                    var contents = stack.get(DataComponents.POTION_CONTENTS);
+                    check(helper, contents != null && contents.potion().isPresent(), "a potion without a type: " + stack);
+                    contents.potion().ifPresent(h -> potions.add(h.unwrapKey().orElseThrow().location().toString()));
+                }
+            }
+        }
+        Set<net.minecraft.world.item.Item> never = new java.util.HashSet<>(ALLOWED);
+        never.removeAll(seen);
+        check(helper, never.isEmpty(), "items that never came up in 6000 rolls: " + never);
+        check(helper, potions.equals(POTIONS), "potions seen: " + potions);
+        // 0.5% of 6000 chests = 30 expected (standard deviation 5.5): the rarest item, rarer than any weighted one
+        check(helper, apples >= 10 && apples <= 60, "enchanted golden apples in 6000 chests: " + apples + " (expected about 30)");
+        LOG.info("[LABLOOT] enchanted golden apples in 6000 plain chests: {}", apples);
+        helper.succeed();
+    }
+
+    /** A Heart chest: exactly 1 Heart plus the same 2 to 4 stacks of the plain table. */
+    @GameTest(template = TEMPLATE)
+    public static void labHeartLootHasExactlyOneHeartPlusTheWideLoot(GameTestHelper helper) {
+        LootTable table = table(helper, LAB_HEART_LOOT);
+        LootParams params = chestParams(helper);
+        for (int i = 0; i < 1000; i++) {
             int hearts = 0;
             int others = 0;
+            int apples = 0;
             for (ItemStack stack : table.getRandomItems(params)) {
                 if (stack.is(ModItems.BEATING_HEART.get())) {
                     hearts += stack.getCount();
+                } else if (stack.is(Items.ENCHANTED_GOLDEN_APPLE)) {
+                    apples++; // the rare roll of the plain table also applies to a Heart chest
                 } else {
-                    others += stack.getCount();
-                    check(helper, SEEDS.contains(stack.getItem()) || stack.has(DataComponents.FOOD),
-                        "unexpected item in lab loot: " + stack);
+                    others++;
+                    check(helper, ALLOWED.contains(stack.getItem()), "unexpected item in lab loot: " + stack);
                 }
             }
             check(helper, hearts == 1, "roll " + i + " gave " + hearts + " hearts");
-            minOthers = Math.min(minOthers, others);
+            check(helper, apples <= 1, "roll " + i + " gave " + apples + " enchanted golden apples");
+            check(helper, others >= 2 && others <= 4, "roll " + i + " had " + others + " other stacks");
         }
-        check(helper, minOthers >= 2, "a roll had only " + minOthers + " non-heart items");
         helper.succeed();
     }
 
@@ -224,7 +283,7 @@ public final class LabChestGameTests {
                     BlockEntity be = level.getBlockEntity(p);
                     check(helper, be instanceof ChestBlockEntity, where + ": no chest block entity at " + p);
                     ChestBlockEntity chest = (ChestBlockEntity) be;
-                    check(helper, chest.getLootTable() != null && chest.getLootTable().location().equals(LAB_LOOT),
+                    check(helper, chest.getLootTable() != null && chest.getLootTable().location().equals(LAB_HEART_LOOT),
                         where + ": chest " + p + " has loot table " + chest.getLootTable());
                     chest.unpackLootTable(null);
                     int hearts = 0;

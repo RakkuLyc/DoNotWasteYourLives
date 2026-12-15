@@ -1595,7 +1595,7 @@
     },
     {
       "processor_type": "donotwasteyourlives:lab_chests",
-      "loot_table": "donotwasteyourlives:chests/abandoned_lab",
+      "loot_table": "donotwasteyourlives:chests/abandoned_lab_heart",
       "min_chests": 1,
       "max_chests": 2,
       "footprint_min": [
