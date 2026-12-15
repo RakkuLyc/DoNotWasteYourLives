@@ -1,0 +1,8 @@
+# Build / Gradle
+build/
+.gradle/
+# Client test output (worlds, screenshots, logs)
+run/
+# Editor
+*.kate-swp
+.*.kate-swp

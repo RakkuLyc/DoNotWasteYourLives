@@ -1,0 +1,23 @@
+{
+  "processors": [
+    {
+      "processor_type": "donotwasteyourlives:lab_chests",
+      "loot_table": "donotwasteyourlives:chests/underground_bunker",
+      "min_chests": 1,
+      "max_chests": 1,
+      "footprint_min": [
+        1,
+        0,
+        11
+      ],
+      "footprint_max": [
+        18,
+        16,
+        24
+      ],
+      "floor_levels": [
+        2
+      ]
+    }
+  ]
+}

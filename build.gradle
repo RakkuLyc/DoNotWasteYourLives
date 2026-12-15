@@ -1,0 +1,118 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.140'
+}
+
+version = mod_version
+group = mod_group_id
+base { archivesName = mod_id }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// Automatic server tests (GameTest). They stay out of the final JAR.
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+neoForge {
+    version = project.neo_version
+    addModdingDependenciesTo(sourceSets.gametest)
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+        // Client test script (creates a disposable world, dies, takes screenshots). Development only.
+        smokeClient {
+            client()
+            gameDirectory = file('run/smoke')
+            systemProperty 'dnwyl.smoke', 'true'
+        }
+        smokeItemClient {
+            client()
+            gameDirectory = file('run/smoke')
+            systemProperty 'dnwyl.smoke.item', 'true'
+        }
+        // Places the laboratory in a disposable world, scans for containers and takes screenshots. Development only.
+        smokeStructureClient {
+            client()
+            gameDirectory = file('run/smoke')
+            systemProperty 'dnwyl.smoke.structure', 'true'
+        }
+        // Generates the world, finds the natural laboratories, checks chests and takes screenshots. Development only.
+        smokeWorldgenClient {
+            client()
+            gameDirectory = file('run/smoke')
+            systemProperty 'dnwyl.smoke.worldgen', 'true'
+        }
+        // Generates the world, finds the natural bunkers, measures ramp mouth/roof/water/chest and takes screenshots. Development only.
+        smokeBunkerClient {
+            client()
+            gameDirectory = file('run/smoke')
+            systemProperty 'dnwyl.smoke.bunker', 'true'
+        }
+        // J key, dragging and the positions of the lives counter, with screenshots. Development only.
+        smokeHudClient {
+            client()
+            gameDirectory = file('run/smoke')
+            systemProperty 'dnwyl.smoke.hud', 'true'
+        }
+        // Places the laboratory in several biomes, counts the lot's blocks and takes screenshots. Development only.
+        smokeBiomeLotClient {
+            client()
+            gameDirectory = file('run/smoke')
+            systemProperty 'dnwyl.smoke.biomelot', 'true'
+        }
+        // Dedicated server in a throw-away folder: the mod must load without client classes. Look for "Done" in the log, then stop it (stop / Ctrl+C).
+        smokeServer {
+            server()
+            gameDirectory = file('run/smoke-server')
+            programArgument '--nogui'
+        }
+        // Labs moved away from a bunker in a real world: both generate, no overlap, /locate finds the moved lab. Screenshots from above.
+        smokeRelocationClient {
+            client()
+            gameDirectory = file('run/smoke')
+            systemProperty 'dnwyl.smoke.relocation', 'true'
+        }
+        // Config screen from the Mods menu: edits, Esc/Cancel/Apply, sizes, screenshots. Own folder; run twice (2nd run = after restart).
+        smokeConfigClient {
+            client()
+            gameDirectory = file('run/smoke-config')
+            systemProperty 'dnwyl.smoke.config', 'true'
+        }
+        // Opens the game in a disposable world and leaves it open, to test by hand. Development only.
+        playClient {
+            client()
+            gameDirectory = file('run/play')
+            systemProperty 'dnwyl.play', 'true'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.gametest)
+        }
+    }
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'com.google.code.gson:gson:2.11.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(Test).configureEach { useJUnitPlatform() }
+
+tasks.withType(ProcessResources).configureEach {
+    var props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
+                 neo_version: neo_version, minecraft_version: minecraft_version]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}

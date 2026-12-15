@@ -1,0 +1,67 @@
+# Do Not Waste Your Lives
+
+NeoForge 1.21.1 mod: each player has a limited number of lives (config `startingLives`, 1–15, default 5, and `maxLives`, the most anyone can hold, 1–15, default 5; if `startingLives` is above `maxLives` the cap is used). The rarity of the lab and the bunker is also configurable (`labSpacingBlocks`, `bunkerSpacingBlocks`). Edits to `config/donotwasteyourlives-common.toml` apply while the game runs: new chunks follow the new rarity (structures already generated stay), the heart chance applies to the next chest opened, and a lowered `maxLives` cuts players down at once.
+At 0 lives the player is locked in Spectator mode. The world is never deleted.
+A life is recovered with the **Heart** item (+1 life for whoever uses it), found in structure chests and in the
+**Abandoned Laboratory**. The **Glorified Heart** gives +1 life to every online player and brings back everyone who
+is at 0 lives; it is found in the **Underground Bunker**.
+
+**Moving the lives counter:** press `J` (changeable in Controls, "Move lives counter") to open a small screen. Drag the counter
+with the mouse, or pick one of the 8 positions (corners and edge middles); "Reset" returns it to the top left. The position is saved in
+`config/donotwasteyourlives-client.toml`. Note: the "Bottom" position covers the hotbar and "Top right" the status-effect icons.
+Its size (50% to 300%) and opacity (0% to 100%) are set on the **Interface** page of the settings screen.
+
+Original implementation; the idea of a lives system was inspired by a datapack but no code or text was copied.
+
+## Abandoned Laboratory
+
+A ruined biological research lab (a one-storey building with a containment basement where sculk has spread) generates in the Overworld on land (never in oceans, rivers or on beaches). The ground around the building changes with the biome (sand in deserts, snow in snowy biomes, podzol in taigas, mud in swamps...):
+about one in every 640x640 blocks by default (config `labSpacingBlocks`). Look for it on the surface. Inside, in the basement or on the ground floor, there are
+**1 or 2 chests**, and **every chest holds exactly one Heart** plus a few seeds or food. Find them: the lab was
+abandoned in a hurry.
+
+## Build
+
+Requires Java 21.
+
+```
+./gradlew build          # jar in build/libs/
+./gradlew test           # unit tests
+./gradlew runGameTestServer
+```
+
+See `NOTES.md` for design decisions, how it works and what is tested.
+
+## License
+
+MIT, see `LICENSE`.
+
+## Underground Bunker
+
+A small, well-preserved bunker built into the ground: a trench and a ramp lead to an armoured door, with a handful of rooms
+inside. It holds **one chest with one Glorified Heart** plus a few seeds or food. It generates on land only (never in oceans, rivers or on beaches),
+roughly once per 960x960 blocks by default (config `bunkerSpacingBlocks`), and the terrain around the entrance is levelled so you can walk in. Find one with
+`/locate structure donotwasteyourlives:underground_bunker`.
+
+## Labs and bunkers
+
+A laboratory and a bunker never overlap. When a lab would start too close to a bunker (within 4 chunks), the lab is moved a little (usually 16 to 64 blocks)
+to a free spot of its own area instead of being lost, and `/locate` finds it there. Only with both rarity values at the very minimum (128 / 128) is there no room
+left, and then no lab generates.
+
+## Settings screen
+
+Main menu -> Mods -> Do Not Waste Your Lives -> Config (no world needed; in a world: pause menu -> Mods). Four pages:
+
+- **Structures**: a map of a demo world seen from above (8,192 x 8,192 blocks at first, zoom with the buttons or the mouse wheel) with red dots for abandoned
+  laboratories and green dots for underground bunkers. Move the **Frequent ... Rare** sliders or type a number of blocks and the dots and counts change at once,
+  before you save. Above the sliders are ready-made presets: **Common** (about one lab per 320x320-block square, one bunker per 480x480), **Rare (default)** (640 / 960) and
+  **Very rare** (1,280 / 1,920); a click fills both sliders, and the sliders stay editable (the preset is highlighted only while the two values match it). The map is a simulation with a fixed seed: in a real world biomes also count, and only chunks generated after the change follow the new spacing.
+- **Lives**: starting lives and maximum lives (1 to 15), with a row of hearts showing what a new player gets. If the start is above the maximum, the page says so
+  and offers two buttons to fix it.
+- **Hearts**: the chance of a Heart in structure chests, in percent, with a sentence like "On average, 1 in every 20 eligible chests contains a Heart" (5%).
+- **Interface**: a small copy of your screen; drag the lives counter where you want it, or type the position, and set its size and opacity (the mouse wheel over the counter changes its size).
+
+**Apply** saves every page (only the values you changed); **Cancel** or Esc asks before throwing away unsaved changes; **Restore defaults** fills the current page
+with its defaults (press Apply to keep them). Structures, Lives and Hearts are decided by the server in multiplayer; Interface is only for your computer.
+Changed in a world, they act at once: lowering the maximum lives cuts the lives of players who hold more, so the screen asks for a confirmation first.

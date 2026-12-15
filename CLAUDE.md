@@ -1,0 +1,245 @@
+# Working rules of this project (mandatory)
+
+1. **Ask along the way**: whenever something is unclear or there is a doubt, ask. Do not decide design, behavior,
+   priorities, wording or style alone. When there is more than one solution, present the options with a recommendation
+   and ask.
+2. **Wait for the user's approval** before moving on. Do not start the next feature, and do not make a relevant
+   change the user did not ask for, until the user has tested and approved the current step.
+3. **Test on the real client after every change** (not only unit tests): run the game client, look at the result
+   (screenshots) and say what was actually seen. Use `./gradlew runSmokeClient` (death/lock/HUD),
+   `./gradlew runSmokeItemClient` (Heart and Glorified Heart) or `./gradlew runPlayClient` (manual play), plus
+   `./gradlew test runGameTestServer`. If something could not be tested, say so explicitly; never say "it should work".
+   **Close the test client when finished** (a hung window is a bug of the session: `kill` the java process whose
+   command line has `fml.modFolders=donotwasteyourlives`).
+4. **Build a `.jar` after every small or medium change** (`./gradlew build` → `build/libs/`). Always say when the jar
+   is ready and exactly what changed in it. Do not pile up big changes.
+5. **Iterative**: small, testable steps. At the end of each stage: a summary of what was done, what changed in the jar,
+   what was not tested and the recommended next step.
+6. **Documents are always in English** (README, NOTES, phrase lists, any new `.md`/`.txt`, this file), and so is all
+   text of the mod (`en_us.json` only). Chat with the user stays in Portuguese.
+7. **Documentation always up to date**: with every change to behavior, numbers, items, commands, configuration,
+   architecture or tests, update in the **same commit**: `CLAUDE.md` (the specification below: how the mod is now, no
+   history), `NOTES.md` (decisions with dates, tests and results, pending items) and `README.md` (the page for
+   players). Values come from the code and the tests, never from memory. In the summary of the stage, say which
+   documents were updated.
+8. **GitHub** (`RakkuLyc/DoNotWasteYourLives`, private): frequent commits with clear messages, a clean history; after a
+   jar the user has tested and approved, push with `gh`/`git`. Rewriting history (`--force`, amend of a pushed commit)
+   always needs the user's explicit approval each time.
+9. **Identity**: the author is **RakkuLyc** everywhere (mod authors, license, commits, package). Never put a real
+   name or a personal e-mail in files or commits; commit with `352690197+RakkuLyc@users.noreply.github.com`
+   (repository-local git config).
+10. **Never delete the player's world**, and never add world-deletion code (user decision, 2026-11-26).
+
+## Project
+
+Do Not Waste Your Lives (mod id `donotwasteyourlives`, package `com.donotwasteyourlives`), by RakkuLyc, MIT
+(`LICENSE`). NeoForge 21.1.219 / Minecraft 1.21.1, Java 21, Gradle with ModDevGradle. Limited lives per player; the
+idea of a lives system was inspired by the CRYPTID datapack, but no code or text was copied. Required on both client and
+server (`neoforge.mods.toml`). Decisions, test results and pending items: `NOTES.md`. The page for players: `README.md`.
+Build: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew build`.
+
+## Specification (current)
+
+### Lives
+- Every player has their own lives, stored inside the player (data attachment, survives death and restarts).
+  Config `config/donotwasteyourlives-common.toml`: `startingLives` (1–15, default 5: what a NEW player starts with), `maxLives`
+  (1–15, default 5: the cap, the most anyone can hold) and `heartChestChance` (default 0.05). The two are separate: a Heart gives lives up to
+  `maxLives`, so with start 5 and cap 15 hearts give bonus lives above the start. If `startingLives` is above `maxLives` the game uses `maxLives`
+  (`LivesConfig.startingLives()` = `LivesMath.effectiveStart`; no error). `startingLives` only affects NEW players (the attachment default); players
+  who already have more than `maxLives` are cut down to it on login, or at once if `maxLives` is lowered while the server runs (`ServerEvents.onServerTick`
+  watches the value).
+- A death costs 1 life (not counted if a totem cancelled it; a double-death guard prevents counting twice).
+- At 0 lives the player is forced into Spectator and locked there, also in singleplayer: `/gamemode`, `/defaultgamemode`
+  and F3+F4 are cancelled; login and respawn re-apply it (they set the mode without firing the event) and a check every
+  20 ticks is a safety net. The world is never deleted.
+- Only the Glorified Heart can bring a player back from 0 (see below). Known consequence: a solo player at 0 lives is still stuck in
+  spectator in that world (a spectator cannot use items and nobody else is online; no admin command exists on purpose).
+
+### Heart (`beating_heart`)
+Display name "Heart" (lang value only); the id stays `beating_heart`.
+- +1 life with a single right-click (instant; no holding, no use animation; decided in `use()` on the server). Does not stack (`stacksTo(1)`), rarity RARE.
+- Not consumed and not usable at max lives ("Your lives are already full."); cannot revive a player at 0 lives (only the Glorified Heart does).
+- No recipe. Found in vanilla structure chests (list `STRUCTURE_CHESTS` in `LootEvents`) with chance `heartChestChance` (a loot condition
+  `donotwasteyourlives:heart_chance` reads the config at every roll, so an edited value applies to the next chest opened), and guaranteed
+  (exactly 1 per chest) in the chests of the Abandoned Laboratory (see Structures).
+- On gaining a life: action bar "+1 life (N)" and a green "Nice." title. Its color goes from #1B5900 (few lives) to
+  #4DFF00 (full lives), interpolated between 1 and the cap `maxLives` (`NiceColor`; lightest only at the cap).
+
+### Glorified Heart (`glorified_heart`)
+- Group item for multiplayer: a single right-click (instant); EVERY online player (any dimension, any distance) below the maximum gets
+  +1 life, and every player at 0 lives is revived with 1 life. Players at the maximum are unchanged. Does not stack, rarity EPIC.
+- The decision is made only on the server (`GlorifiedHeartItem.use` -> `LivesManager.restoreGroup`); the client does not check anything
+  and just swings, because it only knows its own lives (a full user must be able to save the others). If nobody gains or is revived:
+  action bar "Nobody needs a life right now." and the item is NOT consumed; otherwise it is consumed (not in creative).
+  If the user's own lives did not change (already full) but others were restored, the user sees "Restored N players" ("Restored 1 player" for one);
+  a user who gained a life only sees the usual "+1 life (N)".
+- Revive (`LivesManager.revive`): lives set to 1 first (a locked player's mode change is cancelled), then the player is teleported to the
+  user (spectators can be inside walls, in the void or in another dimension), fall distance reset, and the mode set to the server's default
+  game type (survival if that is spectator). A player on the death screen only gets the number changed; respawn copies it.
+- Every beneficiary gets the same feedback as the Heart (`LifeGainEffects`: sound, particles, "+1 life (N)", "Nice.").
+- No recipe. Found in the chest of the Underground Bunker (see Structures), guaranteed; also creative (Tools & Utilities tab) or `/give`.
+
+### Messages and HUD
+- On respawn, only to the player who died: a title (`N lives remain` / `LAST LIFE` / `NO LIVES LEFT`) and a phrase under
+  it, plus a sound. No chat, no action bar for death messages.
+- 5 tiers by remaining lives (`DeathTier`): HOPEFUL (gray), UNEASY (gold), ALARMING (red), LAST (1 life, dark red bold),
+  FINAL (0 lives, light gray #CFCFCF italic, pure lament). 6 phrases per tier, English only, in `lang/en_us.json`
+  (`PHRASES.txt` has the list).
+  The tier is measured against `startingLives` (not the cap), so a player who starts with 5 gets the same HUALF sequence even with cap 15; lives
+  above the start count as HOPEFUL. With start 15 the sequence is HHHHHUUUUAAAALF. The phrase is never the same as the one shown at the player's
+  previous death of the same tier (`DeathTier.pickIndex`; the last key is stored in the player attachment `last_death_message`, which survives death and restarts).
+- The phrase is drawn by the mod (`DeathLineOverlay`), not by the vanilla subtitle: 2x scale, timing 10/70/30 ticks
+  (fade in/stay/fade out). A phrase over 37 characters, or wider than the screen allows (`guiWidth/2 - 16`), is broken
+  into lines (`LineWrapper`): at the last space whose preceding text ends in a vowel (punctuation ignored); if none, the
+  last space that fits; a broken line never ends in a consonant, the final line may.
+- HUD: "♥ xN" (last life = pulsing red number, 0 = gray), by default at the top left (heart at 6,6).
+- Movable counter (client only): the key "Move lives counter" (default `J`, category "Do Not Waste Your Lives", configurable in Controls,
+  only in game, not while a screen is open) opens `HudPositionScreen`. Drag the counter with the mouse, or click one of 8 presets (4 corners and
+  4 edge middles: Top left, Top, Top right, Left, Right, Bottom left, Bottom, Bottom right); the centre button "Reset" returns to the top left.
+  `J` again, Esc or "Done" closes it. The screen does not blur the background (only darkens it) and draws the counter itself, inside a frame, at the saved
+  size but always solid (so a faint or even invisible counter can still be found). It has no size or opacity controls (those are on the config screen's Interface
+  page). It saves on mouse release, on a preset click and on close.
+- The position, size and opacity are stored in `config/donotwasteyourlives-client.toml` (`HudConfig`, type CLIENT): `hudX` and `hudY`, fractions 0..1 of the free
+  screen space (0 = left/top, 1 = right/bottom), so it survives a change of resolution or GUI scale; `hudScale` (0.5 to 3.0, default 1.0 = the original drawing) and
+  `hudOpacity` (0.0 to 1.0, default 1.0 = solid; 0.0 is allowed and draws nothing). The maths (`client/HudLayout`): margin 6;
+  element width = (heart 18 + gap 4 + text width x2) x scale, height = 18 x scale, both rounded up and used by the position maths (a big counter never leaves the screen),
+  measured with the widest text ("x" + max lives) so the heart does not move when lives gain a digit. One function draws it for the real HUD, the J screen and the
+  config preview (`LivesHud.drawCounter(g, font, x, y, text, color, scale, opacity)`): the pose is scaled around the top-left corner, the heart sprite gets the opacity
+  through `setColor` with blending on, the text gets it in its colour alpha (the last-life pulse multiplies with it); the text is skipped when its alpha is under 4 (the
+  game's `Font.adjustColor` draws such a colour fully opaque: `(colour & 0xFC000000) == 0` gets `| 0xFF000000`, checked in the bytecode), the heart is not (a sprite has no such rule);
+  opacity 0 draws nothing.
+  Presets are literally at the screen edge with the margin: "Bottom" sits ON TOP of the hotbar and "Top right" over the status-effect icons.
+
+### Structures
+- `abandoned_lab`: an abandoned biological laboratory (vanilla structure template
+  `src/main/resources/data/donotwasteyourlives/structure/abandoned_lab.nbt`, 42x23x36, DataVersion 3955, front towards -Z,
+  ground layer at y=7 of the file, cells below the ground outside the basement box are not recorded). The file has NO chests and
+  NO barrels (the author's 21 original containers were replaced by air); brewing stands, furnaces, smokers and lecterns remain, empty.
+- It generates naturally: structure `donotwasteyourlives:abandoned_lab` (`minecraft:jigsaw`, one `single_pool_element`, rigid, random
+  rotation, `terrain_adaptation: none`, `liquid_settings: ignore_waterlogging`, `step: surface_structures`), structure set with `donotwasteyourlives:configurable_spread` (`source: lab`; default square 640 blocks = 40 chunks, separation 16, about one lab per 640x640 blocks, frequency 1; see Rarity setting below), biome tag `donotwasteyourlives:has_abandoned_lab` = `#minecraft:is_overworld`
+  minus ocean, river and beach (tag `remove`; the same rule as the bunker, so a lab never generates in those biomes; a start that lands in one is dropped, not moved).
+  Start: `project_start_to_heightmap WORLD_SURFACE_WG`, `start_height` -7.
+  It is data (`data/donotwasteyourlives/worldgen/...`, `tags/worldgen/biome/`): biomes are changed there; the rarity (square size) is the config `labSpacingBlocks`.
+- Biome terrain (`worldgen/LabBiomeProcessor`, type `donotwasteyourlives:lab_biome`, first processor of the list `abandoned_lab_chests`, which keeps that
+  name although it now holds two processors): the lot AROUND the building (every block outside the file box x 4-37, y 0-22, z 8-33; the building keeps its
+  look, moss and vines included) is swapped for blocks of the biome the lab spawns in. The biome is read ONCE per placement at the lot centre (file 21,7,20),
+  through `ServerLevel.getUncachedNoiseBiome` (never `level.getBiome`: it throws "Requested chunk unavailable during world generation" when the centre chunk is
+  outside the region being generated), so every chunk of the lab agrees. The table is data: `palettes` in `worldgen/processor_list/abandoned_lab_chests.json`;
+  the first palette whose `biomes` contain the biome wins, no match = the lot stays as in the file (plains, forest, birch, dark forest, meadow...).
+  Rules are `from` (a `RuleTest`, e.g. `block_match`, or `blockstate_match` for the halves of tall plants) to weighted block states; the random pick uses the
+  block's world position. Order: snowy (`#c:is_snowy`: snowy plains/taiga/slopes, grove, peaks, ice spikes -> snow blocks, snow layers), badlands (red sand,
+  terracottas), desert (sand only, dead bushes; sandstone was dropped because a dead bush cannot stand on it), cherry grove (pink petals), mushroom (mycelium, mushrooms), swamp (mud), jungle (moss), savanna (coarse
+  dirt; dry grass does not exist in 1.21.1), taiga (podzol, no vines), stony (`stony_peaks`, windswept hills/gravelly hills/forest -> stone, gravel,
+  cobblestone). The real jigsaw placement (`SinglePoolElement`: known shape + flags 18) does NOT erase a plant left without support, so a GameTest
+  (`everyPaletteLeavesAValidLot`, placed the same way) checks that everything a palette puts in the lot can survive where it ends up.
+- Chests: the processor `donotwasteyourlives:lab_chests` (`worldgen/LabChestsProcessor`, list `abandoned_lab_chests`) places **1 or 2**
+  chests (50/50) when the lab is generated. Spots are found by `worldgen/LabChestPicker` in file coordinates: a free floor cell on
+  file y=2 (basement) or y=8 (ground floor) (`floor_levels`), inside the building (x 4-37, z 8-33), covered by a roof within 10
+  blocks, with a full solid block behind the chest, air in front and above, nowhere near doors, trapdoors, stairs, ladders, fence
+  gates or beds. Two chests are at least 10 blocks apart (X or Z) or 4 floors apart. The random seed comes only from the
+  placement position (Xoroshiro), so every chunk of the lab agrees on the same spots. The chest faces away from the wall and the
+  game rotates it with the structure.
+- Every lab chest uses the loot table `donotwasteyourlives:chests/abandoned_lab`: exactly **1 Heart** (`beating_heart`) (so a lab has 1 or 2
+  hearts in total; `heartChestChance` does not apply) plus 2-4 stacks of seeds or food (wheat/beetroot/melon/pumpkin seeds, bread,
+  apple, carrot, baked potato, cooked chicken, dried kelp).
+- `/place template donotwasteyourlives:abandoned_lab x y z` places only the bare building (no chests, no processor); use
+  `/place structure donotwasteyourlives:abandoned_lab` to get the real thing. With `/place template` the y is the Y of the top
+  grass block minus 7 (`~ ~-8 ~` on flat ground) and the point is the north-west corner of the lot.
+
+### Underground Bunker (`underground_bunker`)
+- A small conserved bunker (vanilla structure template `data/donotwasteyourlives/structure/underground_bunker.nbt`, 20x17x26, DataVersion 3955,
+  front towards -Z, file layer 9 = world ground level; no terrain, no containers, no block entities). Entrance: a trench and a ramp to an armoured door.
+- Natural generation: structure `donotwasteyourlives:underground_bunker` of type `donotwasteyourlives:adapted_jigsaw` (`worldgen/AdaptedJigsawStructure`):
+  it wraps an inline `minecraft:jigsaw` (`delegate`: one `single_pool_element`, rigid, random rotation, `project_start_to_heightmap WORLD_SURFACE_WG`,
+  `start_height` -9, `liquid_settings: ignore_waterlogging`, `terrain_adaptation: none`) and adds a `TerrainPadPiece` BEFORE the bunker's piece.
+  Structure set `donotwasteyourlives:configurable_spread` (`source: bunker`; default square 960 blocks = 60 chunks, separation 24, about one bunker per 960x960 blocks), no exclusion zone of its own (the 4-chunk exclusion zone is the LAB's, around bunker spots; see Rarity setting).
+  Biome tag `donotwasteyourlives:has_underground_bunker` = `#minecraft:is_overworld` minus ocean, river and beach (tag `remove`).
+- Terrain adaptation (`TerrainPadPiece`): inside the pad (the bunker's box + `pad_margin` 2) the surface is exactly the ground level
+  (origin y + `ground_layer` 9); outside it follows the natural terrain limited to ground level +- the distance to the pad (1:1 slopes, up to `blend` 12
+  blocks): terrain is cut where higher and filled where lower, water columns inside the pad become dry land (water outside the pad, rivers and coast included, is left untouched), natural voids are left alone.
+  A steep neighbouring hill can leave a cliff at the edge of the region (up to ~29 blocks measured). With `/place structure` on existing terrain, trees
+  above cut columns can be left floating (natural generation has no trees yet at that step). Heights come from the
+  generator's `WORLD_SURFACE_WG` / `OCEAN_FLOOR_WG`.
+- Chest: the same processor as the lab (`donotwasteyourlives:lab_chests`, list `underground_bunker_chests`) with exactly **1** chest, on file y=2 (the
+  floor level), x 1-18, z 11-24 (the rooms, never the open trench). Loot table `donotwasteyourlives:chests/underground_bunker`: exactly **1 Glorified Heart**
+  plus 2-4 stacks of the same seeds/food as the lab. The processor type name `lab_chests` is generic (it is not renamed so the lab data keeps working).
+- `/place structure donotwasteyourlives:underground_bunker` places the real thing (with terrain pad and chest); `/place template` only the bare building.
+
+### Rarity setting (`configurable_spread`)
+- `labSpacingBlocks` (default 640) and `bunkerSpacingBlocks` (default 960), both 128 to 16000, in `config/donotwasteyourlives-common.toml`, with the defaults and the maths in the file's comments.
+  The world is cut into squares of that many blocks per side; each square gets at most one structure at a random spot; the minimum gap between two is 40% of the square.
+  Bigger = rarer. Blocks are rounded to the nearest chunk (`worldgen/SpreadMath`: 500 -> 31 chunks, separation 12); the defaults give exactly the old 40/16 and 60/24.
+- `worldgen/ConfigurableSpreadPlacement` extends the vanilla `RandomSpreadStructurePlacement` (same position maths, so `/locate` and maps work); its type `donotwasteyourlives:configurable_spread`
+  is registered in `ModStructures.PLACEMENTS`; the structure sets keep only `source` (`lab` or `bunker`, an enum), `salt` and, for the lab only, `exclusion_zone` (4 chunks around the bunker spots).
+- The value is read live: `ConfigurableSpreadPlacement` overrides `spacing()`, `separation()` and `getPotentialStructureChunk` and swaps its internal vanilla grid when the
+  config changes, so generation and `/locate` follow an edited file without a restart. Chunks already generated keep their structures; chunks not yet generated follow the new grid
+  (a new lab can appear near an old one). Labs and bunkers never share space, and neither is lost for it (since 2026-12-15): a lab whose normal spot has a bunker spot within 4 chunks (Chebyshev,
+  any bunker spot, even in an ocean) MOVES to the nearest free chunk of its own region (`worldgen/LabRelocation`, called from `ConfigurableSpreadPlacement.getPotentialStructureChunk`,
+  so `/locate` finds it there): rings 1..16 around the normal spot, only the normal offsets (0 .. spacing - separation - 1, so two labs stay at least the separation apart),
+  nearest by straight distance. Bunkers are never moved or dropped. The lab's 4-chunk `exclusion_zone` stays as a safety net and only drops a lab that found no free chunk.
+  Measured (GameTest `LabRelocationGameTests`, 3 seeds): labs lost 0% at 640/960, 500/960, 500/500, 256/256, 960/640, 16000/960 (before: 2.1%, 2.2%, 19.1%, 47.7%, 5.0%, 2.5%);
+  0.33% at 640/128 (before 92.4%); 0.63% at 128/960; 100% at 128/128 (no free chunk is possible: accepted by the author, 2026-12-15). Shift: mean 29-79 blocks, max 351.
+  Why 4 chunks: each building is placed at its start chunk's corner and rotated around it; the lab reaches up to 41 blocks from that corner, the bunker with its terrain pad and blend ~39.
+
+### Config screen (NeoForge: Structures, Lives, Hearts, Interface)
+- Mods menu -> Do Not Waste Your Lives -> Config opens `client/config/ConfigScreen` (registered by the client-only entry point `client/DoNotWasteYourLivesClient`,
+  `@Mod(dist = CLIENT)`, through `IConfigScreenFactory`; works without a world; the dedicated server never loads it). Text in `en_us.json` only (`screen.donotwasteyourlives.config.*`).
+- Look (`PanelStyle`): graphite background, metal plates with bevel, rivets and worn pixels, dark red lines, pulsing red light in the header, Minecraft font.
+  Header on top (title, and "<page> - decided by the server in multiplayer" or "- this computer only"), categories on the left with an item icon (tabs on top
+  when the GUI width is under 430; a tab too narrow for its name shows only the icon), content on the right, footer with Restore defaults, Cancel/Back, a status
+  ("Unsaved changes", "Fix the red value to save", "Saved") and Apply (the footer never scrolls). A category with unsaved edits has a small amber dot (red if invalid).
+- Each category is a `ConfigPage` created once with the screen; it keeps its saved and edited values, so edits survive a category switch, a resize and the
+  "Discard changes?" question. Every value is a `ValueControl`: name, two captions over the ends of a slider, the slider and a number field kept in sync, and a
+  detail line under them (the error in red when the field is invalid; the last valid value stays in the preview and Apply is disabled).
+- Apply writes every page at once, and only the keys whose value changed (`LivesConfig.setStartingLives`/`setMaxLives`/`setHeartChestChance`/`setLabSpacing`/
+  `setBunkerSpacing`, then one `LivesConfig.save()`; `HudConfig.set` then `HudConfig.saveFile()` for the client file). Untouched keys keep exactly what the file has
+  (e.g. `startingLives` above `maxLives`, or `heartChestChance = 0.0537`). Restore defaults acts on the current page only and only fills the preview.
+  Leaving (Cancel/Back or Esc) with unsaved or invalid edits on ANY page asks "Discard changes?" (Discard / Keep editing).
+- The screen also opens in a world (pause menu -> Mods -> the mod -> Config). The common options then act at once in singleplayer: lowering `maxLives` cuts
+  the player's lives within a second (measured: 5 -> 3) and raising it again does not give them back. So Apply asks first ("Lower the maximum lives?",
+  buttons "Lower to N" / "Keep editing"; `ConfigScreen.requestApply`) when the Lives page lowers `maxLives` AND this computer runs the world
+  (`getSingleplayerServer() != null`: singleplayer or a LAN world it hosts). Keep editing saves nothing. A client connected to another server is not asked: it only
+  changes its own file; the server's file decides.
+- Structures category: a square top-down map (`RarityMap`) on the left using the full height, the controls in a column on the right that scrolls when it does not fit;
+  if the column would be under 190 px or the map under 140 px, the map goes on top and everything below scrolls. The map: illustrative terrain from fixed noise
+  (demo seed `20261214`, drawn once per zoom/size into a texture of at most 320 x 320 texels, shown enlarged), grid, scale bar, "SIMULATION" badge, red lab markers (light centre dot), green bunker markers (dark
+  hollow centre), red outline = lab spot dropped near a bunker (no legend entry; the hover explains it), bigger marker with a white rim = several grouped (spots closer than 6 px). Hover = position or group size.
+  Layers Labs/Bunkers can be hidden (the simulation does not change). Zoom (buttons or wheel over the map): view of 2,048 / 4,096 / 8,192 (default) / 16,384 / 32,768 /
+  65,536 blocks per side, centre always block 0,0. Shown: visible area, estimated counts in view ("Estimated in view: 266 labs, 269 bunkers"; dropped lab spots are not counted or named on screen), the legend
+  entry for grouped markers, and one short sentence under the controls ("Each square of this size holds at most one structure. Bigger squares, rarer structures."). The
+  controls have no detail line (only the red error); the tooltips of the sliders and fields are one short line. No technical notes or explanations on any page (author
+  decision, 2026-12-15): the details (biomes, only new chunks, server decides in multiplayer, lab relocation, rounding to chunks) are in the README and NOTES, not on screen.
+- Presets (above the manual controls, under the counts): three buttons Common (labs 320 / bunkers 480), Rare (default) (640 / 960) and Very rare (1280 / 1920)
+  (`worldgen/RarityPreset`; the numbers live only there; `RARE` takes them from `LivesConfig.DEFAULT_*`); a tooltip on each shows its two values. One row when the three
+  names fit (each button as wide as its name plus an equal share of the spare room), otherwise two rows (two buttons, then one full-width). The matching one has a red tint
+  and frame (a vanilla button has no selected look); with custom values none is highlighted. There is no "Manual" button and no sentence under the row: the manual controls
+  are always editable and already show the values. A preset click fills BOTH manual controls at once (preview updates, nothing saved until Apply). The highlight is never
+  stored: it follows the values (`StructuresPage.changed`): any edit highlights the preset with exactly those two values, if any; the page opens on the preset the saved
+  values match (500/500 = none); Restore defaults = Rare (default). Under the row a heading "Manual adjustment" and the two controls.
+- Per structure: a slider Frequent (128) -> Rare (16000), logarithmic, steps of 16 blocks (`worldgen/SpacingScale`), and a number field, kept in sync. The preview
+  updates at once, before Apply. An invalid field (empty, under 128, over 16000) turns red, shows the error, keeps the last valid preview and disables Apply.
+- The positions come from `worldgen/RaritySimulator`: the game's `RandomSpreadStructurePlacement` with the salts of the structure sets, plus the lab relocation (`LabRelocation`)
+  and the exclusion zone for the labs that cannot move (also when the bunker is outside the view). It runs on a background thread (latest request wins), so the screen never freezes.
+- Lives (`LivesPage`): `startingLives` and `maxLives`, 1-15, slider and field each. The field shows the file's `startingLives` as it is (not capped).
+  Preview: a row of 15 places, bright hearts = what a new player starts with (`min(start, max)`), faded hearts = what Hearts can add up to the maximum, dots
+  above the maximum, and the legend "Bright = starts with, faded = can be gained with Hearts" (no summary sentence). A start above the maximum is allowed (the mod uses the
+  maximum): an amber text explains it and two buttons fix it in one click ("Start = M", "Maximum = N").
+- Hearts (`HeartsPage`): `heartChestChance` as a percentage 0-100 with at most one decimal (a comma is accepted); the file keeps a fraction 0-1, converted
+  without binary noise (33.3% -> 0.333). Slider quadratic (steps of 0.1% below 10%, 1% above; the middle of the slider is 25%). No detail line (the field may round
+  what the file holds, e.g. 0.0537 shows 5.4; Apply writes only a key that was edited). Sentence (`ConfigValues.chance`): 0% "No eligible chest will contain a Heart",
+  100% "Every eligible chest contains a Heart", exact "On average, 1 in every 20 eligible chests contains a Heart" (5%), otherwise "about 1 in every N".
+  Preview: 20 chests with the average number of Hearts on top (rounded), spread over the row, and the legend "An example, not a prediction: every chest rolls on its own." (no text line above the chests).
+- Interface (`InterfacePage`, client file): a copy of the game screen at this window's proportions (sky, ground, the vanilla hotbar and crosshair) with the
+  counter drawn by the same maths as the HUD (`HudLayout`, width from "x" + the Lives page's maximum). Click or drag in the copy to move the counter (click
+  elsewhere centres it on the mouse), at the edited size and opacity (the same `LivesHud.drawCounter` as the real HUD); with an opacity under 25% the preview keeps a
+  faint frame around it so it can be found. Four controls, two by two under the copy (one column when the page is under 340 px wide): horizontal Left -> Right and
+  vertical Top -> Bottom, percentage of the free space with one decimal (= `hudX`/`hudY` x 100); Size Small -> Large (50 to 300% in steps of 25, in the slider AND the field: another number, e.g. 130, is red;
+  = `hudScale` x 100) and Opacity Faint -> Solid (0 to 100%, slider in steps of 5, the field takes any whole number; = `hudOpacity` x 100).
+  The mouse wheel over the counter in the copy changes the size by one step of 25% (up = bigger, clamped to 50-300; from a value between two steps it goes to the next step); anywhere else the
+  wheel scrolls the page as before. No detail lines, one-line tooltips (the Size slider's tooltip mentions the wheel). Apply writes only the keys that changed. Restore defaults = top left, 100%, 100%.
+
+## Verification tools
+- `./gradlew test`: 55 JUnit tests (the scaled counter size and its position maths (`HudLayout`), the Structures presets (`RarityPreset`: numbers, representable by the slider, match), the config screen's typed numbers, percentages and chance sentence (`ConfigValues`), tiers up to 15 lives, no-repeat phrase pick, start vs cap, spread maths (`SpreadMath`), the config slider and typed values (`SpacingScale`), simulator salts = structure set JSON, language file and line wrapping, "Nice." colors, HUD position maths and its texts).
+- `./gradlew runGameTestServer`: 46 server tests with a fake player, the rarity simulator against the game's own placement (`RaritySimulatorGameTests`, 8 spacing pairs), the lab relocation (`LabRelocationGameTests`, `SpreadGameTests.labsMoveAwayFromBunkersAndBunkersStay`), the lab structure file, the spread settings (identical to the old vanilla placement at the defaults; values come from the config), the lab chest system and the lab biome palettes (the code is in `src/gametest`, not in the JAR).
+- `./gradlew runSmokeClient`, `runSmokeItemClient`, `runSmokeStructureClient` (places the bare lab, scans for containers), `runSmokeWorldgenClient` (natural labs, chests, hearts, ocean and mountain), `runSmokeBiomeLotClient` (lab placed in plains, desert, badlands, snowy, jungle, cherry grove and swamp spots: palette counts and screenshots), `runSmokeBunkerClient` (natural bunkers: biome, levelling, entrance approach, roof, water, chest), `runSmokeHudClient` (real J key, drag, the 8 presets, x15 at 300% size and 60% opacity at the edge, full-size shots at 75/125/175%, config file; the test turns off pause-on-lost-focus, without window focus the game pauses and ignores J), `runSmokeConfigClient` (config screen through the Mods menu, every page, own folder `run/smoke-config`; run it twice: the 2nd run checks the values after a restart, then opens the screen from the pause menu in a new world and lowers `maxLives`), `runSmokeRelocationClient` (labs moved away from a bunker in a real world: both generated, no overlap, `/locate`, pictures from above), `runSmokeServer` (dedicated server in `run/smoke-server`; stop it by hand), `runPlayClient`: real client scripts; screenshots in `run/smoke` and
+  `run/play` (git-ignored). Details and results are in `NOTES.md`.

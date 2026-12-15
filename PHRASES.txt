@@ -1,0 +1,53 @@
+Phrases supplied by the author, with the typos corrected on 2026-12-02 ("plent", "die?.", "forsaken you,not yet"). ⚠ = was over 32 characters, the original subtitle limit
+(now replaced by line wrapping at 37 characters, see NOTES.md).
+Group -> tier: 1 HOPEFUL, 2 UNEASY, 3 ALARMING, 4 LAST, 5 FINAL.
+
+===============
+Still plenty of lives left (HOPEFUL)
+===============
+"It happens. Keep it up."
+"You still have plenty of lives"
+"Relax, you can try again."
+"Be strong and keep moving forward." ⚠
+"It’s still too early to give up"
+"Be better prepared next time"
+
+===============
+Half of the lives (UNEASY)
+===============
+"You were careless; stay alert."
+"It could be better than this."
+"Are you just a civilian, or what?" ⚠
+"Perhaps it would be a good idea to have more resources..." ⚠
+"Halfway to giving up?"
+"You shouldn't have gotten involved in this" ⚠
+
+===============
+Few lives (ALARMING)
+===============
+"Your determination is sure everlasting." ⚠
+"Why don't you die?"
+"They’ll get you, sooner or later." ⚠
+"Plead for luck next time."
+"You should change your plans."
+"Don't repurpose your life to be useless." ⚠
+
+===============
+Last chance (LAST)
+===============
+"Think before your next step."
+"This may be your last breath."
+"They don’t want to forsake you, not yet." ⚠
+"Don't bet your last life."
+"Don't try anything funny."
+"The golden lands are not worth it." ⚠
+
+===============
+No lives (FINAL)
+===============
+"A new star to the galaxy."
+"Just beginning a new world to keep going." ⚠
+"Game over for you."
+"You at least tried."
+"A terrible fate, isn't it?"
+"Death successfully achieved."
