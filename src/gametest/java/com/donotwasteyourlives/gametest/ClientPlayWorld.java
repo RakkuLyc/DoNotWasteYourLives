@@ -2,19 +2,26 @@ package com.donotwasteyourlives.gametest;
 
 import com.donotwasteyourlives.DoNotWasteYourLives;
 import com.mojang.logging.LogUtils;
+import java.nio.file.Path;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -30,11 +37,14 @@ import org.slf4j.Logger;
  * Development only (-Ddnwyl.play=true): creates a disposable world with commands allowed and leaves the game open.
  * With -Ddnwyl.play.lab=true the world is creative, the terrain around the spawn is levelled and the BARE laboratory
  * (no chests: the template has none) is placed in front of the player, so chests can be placed by hand.
+ * With -Ddnwyl.play.lab.nbt=PATH the template is read from that file instead of the mod's own (to look at a candidate
+ * template without replacing the active one); it is placed like the real generation does (flags 18).
  */
 @EventBusSubscriber(modid = DoNotWasteYourLives.MOD_ID, value = Dist.CLIENT)
 public final class ClientPlayWorld {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean LAB = Boolean.getBoolean("dnwyl.play.lab");
+    private static final String LAB_NBT = System.getProperty("dnwyl.play.lab.nbt", "");
     private static final boolean ENABLED = Boolean.getBoolean("dnwyl.play") || LAB;
     /** Size of the laboratory file (x, z) and its ground layer. */
     private static final int SX = 42, SZ = 36, GY = 7;
@@ -84,8 +94,19 @@ public final class ClientPlayWorld {
                 }
             }
         }
-        cmd(p, String.format(Locale.ROOT, "place template %s:abandoned_lab %d %d %d",
-            DoNotWasteYourLives.MOD_ID, origin.getX(), origin.getY(), origin.getZ()));
+        if (LAB_NBT.isEmpty()) {
+            cmd(p, String.format(Locale.ROOT, "place template %s:abandoned_lab %d %d %d",
+                DoNotWasteYourLives.MOD_ID, origin.getX(), origin.getY(), origin.getZ()));
+        } else {
+            try {
+                StructureTemplate template = new StructureTemplate();
+                template.load(level.holderLookup(Registries.BLOCK), NbtIo.readCompressed(Path.of(LAB_NBT), NbtAccounter.unlimitedHeap()));
+                template.placeInWorld(level, origin, origin, new StructurePlaceSettings(), RandomSource.create(1), flags);
+                LOG.info("[PLAY-LAB] template read from {}", LAB_NBT);
+            } catch (java.io.IOException e) {
+                LOG.error("[PLAY-LAB] cannot read {}", LAB_NBT, e);
+            }
+        }
         cmd(p, "gamerule doDaylightCycle false");
         cmd(p, "gamerule doMobSpawning false");
         cmd(p, "time set day");

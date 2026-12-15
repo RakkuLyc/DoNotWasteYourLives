@@ -93,6 +93,8 @@ neoForge {
             client()
             gameDirectory = file('run/play')
             systemProperty 'dnwyl.play.lab', 'true'
+            // -PlabNbt=/path/to/abandoned_lab.nbt places that file instead of the mod's own template
+            systemProperty 'dnwyl.play.lab.nbt', project.findProperty('labNbt') ?: ''
         }
         gameTestServer {
             type = 'gameTestServer'
