@@ -141,36 +141,44 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
   Spots that are not drawn keep the block of the template (air, `cave_air`, moss carpet or vine). The draw is `worldgen/LabSpotPicker` (pure, JUnit-tested); every draw uses a seed taken only from the
   placement position (Xoroshiro, `Mth.getSeed(offset)` with a salt per use), so every chunk of the lab agrees. The chest facing is in file coordinates; the game rotates it with the structure.
   The codec checks that facings are horizontal, `min <= max <= spots` and `max_hearts <= min_chests`. A GameTest confirms that none of the 61 chests has a solid block above it (all can be opened).
-  The old search (`LabChestPicker` over free floors, type `lab_chests`) is no longer used by the lab; the bunker still uses it.
+  The old search (`LabChestPicker` over free floors, type `lab_chests`, `LabChestsProcessor`) is no longer used by the lab NOR by the bunker (since 2026-12-15): it is dead code, kept until the author decides to delete it.
 - Lab loot (two tables): a chest that holds a Heart uses `donotwasteyourlives:chests/abandoned_lab_heart` (exactly **1 Heart** plus one roll of the wide table below, by reference); every other chest uses
   `donotwasteyourlives:chests/abandoned_lab`, the wide loot: 2-4 stacks drawn by weight (total 206) from: the old seeds and food (65: wheat/beetroot/melon/pumpkin seeds,
   bread, apple, carrot, baked potato, cooked chicken, dried kelp), alchemy (40: glass bottle, redstone, glowstone dust, gunpowder, sugar, spider eye, nether wart, slime ball, fermented spider eye,
   blaze powder), potions (12: regeneration, healing, night vision, water breathing, swiftness), paper and books (26: paper, book, ink sac, feather, book and quill, compass, clock),
   tools and supplies (36: torch, iron nugget, coal, bone meal, string, arrow, leather, shears, flint and steel, bucket), metals and gems (21: copper ingot, iron ingot, gold nugget, lapis lazuli,
   gold ingot, emerald) and rare (6: golden carrot, golden apple, name tag, bottle o' enchanting); plus a separate roll of **0.5% per chest** for one enchanted golden apple (the rarest item,
-  so it can also come out of a Heart chest). The bunker's table is unchanged.
+  so it can also come out of a Heart chest). The bunker has its own tables (see Underground Bunker).
 - `/place template donotwasteyourlives:abandoned_lab x y z` places only the bare building (no chests, no processor); use
   `/place structure donotwasteyourlives:abandoned_lab` to get the real thing. With `/place template` the y is the Y of the top
   grass block minus 7 (`~ ~-8 ~` on flat ground) and the point is the north-west corner of the lot.
 
 ### Underground Bunker (`underground_bunker`)
-- A small conserved bunker (vanilla structure template `data/donotwasteyourlives/structure/underground_bunker.nbt`, 20x17x26, DataVersion 3955,
-  front towards -Z, file layer 9 = world ground level; no terrain, no containers, no block entities). Entrance: a trench and a ramp to an armoured door.
+- A conserved two-floor military/sci-fi bunker (vanilla structure template `data/donotwasteyourlives/structure/underground_bunker.nbt`, 32x27x44,
+  DataVersion 3955, front towards -Z, file layer 19 = world ground level; sha256 `0e496e5b...` = the file the structure kit generates, never edited by hand).
+  Entrance: a trench and a ramp (file z 0..9) to an armoured door; the bunker body is z 10..43. Lower hall (floor y=1, a dark macabre hall) and upper floor (floor y=11, rooms),
+  concrete slab y=17; above it nothing is recorded (the terrain covers it; 6 vents and the antenna mast come up to 1 block over the ground). Iron doors are closed (lever
+  in the corridor, button in the room). Gold, emerald, diamond and amethyst blocks in the hall are decoration, not markers. No chest or barrel is part of the design:
+  the 36 chests in the file are MARKERS (below); furnaces, smokers, a dropper, brewing stands and a decorated pot remain as decoration.
 - Natural generation: structure `donotwasteyourlives:underground_bunker` of type `donotwasteyourlives:adapted_jigsaw` (`worldgen/AdaptedJigsawStructure`):
   it wraps an inline `minecraft:jigsaw` (`delegate`: one `single_pool_element`, rigid, random rotation, `project_start_to_heightmap WORLD_SURFACE_WG`,
-  `start_height` -9, `liquid_settings: ignore_waterlogging`, `terrain_adaptation: none`) and adds a `TerrainPadPiece` BEFORE the bunker's piece.
+  `start_height` -19, `liquid_settings: ignore_waterlogging`, `terrain_adaptation: none`) and adds a `TerrainPadPiece` BEFORE the bunker's piece (`ground_layer` 19).
   Structure set `donotwasteyourlives:configurable_spread` (`source: bunker`; default square 960 blocks = 60 chunks, separation 24, about one bunker per 960x960 blocks), no exclusion zone of its own (the 4-chunk exclusion zone is the LAB's, around bunker spots; see Rarity setting).
   Biome tag `donotwasteyourlives:has_underground_bunker` = `#minecraft:is_overworld` minus ocean, river and beach (tag `remove`).
 - Terrain adaptation (`TerrainPadPiece`): inside the pad (the bunker's box + `pad_margin` 2) the surface is exactly the ground level
-  (origin y + `ground_layer` 9); outside it follows the natural terrain limited to ground level +- the distance to the pad (1:1 slopes, up to `blend` 12
+  (origin y + `ground_layer` 19); outside it follows the natural terrain limited to ground level +- the distance to the pad (1:1 slopes, up to `blend` 12
   blocks): terrain is cut where higher and filled where lower, water columns inside the pad become dry land (water outside the pad, rivers and coast included, is left untouched), natural voids are left alone.
-  A steep neighbouring hill can leave a cliff at the edge of the region (up to ~29 blocks measured). With `/place structure` on existing terrain, trees
+  The region is 60x72 columns (the pad comes from the piece's box). A steep neighbouring hill can leave a cliff at the edge of the region (walls of 30, 33 and 21 blocks measured with the v2 box; the deepest cut was 34). With `/place structure` on existing terrain, trees
   above cut columns can be left floating (natural generation has no trees yet at that step). Heights come from the
   generator's `WORLD_SURFACE_WG` / `OCEAN_FLOOR_WG`.
-- Chest: the same processor as the lab (`donotwasteyourlives:lab_chests`, list `underground_bunker_chests`) with exactly **1** chest, on file y=2 (the
-  floor level), x 1-18, z 11-24 (the rooms, never the open trench). Loot table `donotwasteyourlives:chests/underground_bunker`: exactly **1 Glorified Heart**
-  plus 2-4 stacks of the same seeds/food as the lab. The processor type name `lab_chests` is generic (it is not renamed so the lab data keeps working).
-- `/place structure donotwasteyourlives:underground_bunker` places the real thing (with terrain pad and chest); `/place template` only the bare building.
+- Chests: the same processor as the lab's chests (`donotwasteyourlives:lab_spots`, list `underground_bunker_chests`), no ores. The 36 spots the author marked by hand are in the processor's JSON
+  (file coordinates: 15 in the lower hall, 21 on the upper floor; the same 36 chest markers are in the `.nbt`, all single chests). Each bunker draws a number of chests uniform in **4 to 15**
+  on that many different spots; exactly **1** of the chosen chests holds the Glorified Heart. The option `unchosen_become` (`minecraft:cave_air`) replaces every marker that was NOT drawn by cave air
+  (with no block entity); without that option (the lab) undrawn spots keep what the template has. The draw uses a seed taken only from the placement position, so every chunk of the bunker agrees.
+- Bunker loot (two tables): a chest that holds the Glorified Heart uses `donotwasteyourlives:chests/underground_bunker_glorified` (exactly **1 Glorified Heart** plus one roll of the common table, by reference);
+  every other chest uses `donotwasteyourlives:chests/underground_bunker` (the common table: 2-4 stacks of seeds and food; PROVISIONAL until the new table is approved).
+- `/place structure donotwasteyourlives:underground_bunker` places the real thing (with terrain pad and chests); `/place template` places the bare building with the 36 empty chest markers.
+- KNOWN (2026-12-15, step C pending): the 4-chunk lab/bunker rule below was derived for the v1 bunker (reach ~39 blocks); the v2 box is 32x44 plus pad and blend, so a lab and a bunker may overlap until the rule is recomputed.
 
 ### Rarity setting (`configurable_spread`)
 - `labSpacingBlocks` (default 640) and `bunkerSpacingBlocks` (default 960), both 128 to 16000, in `config/donotwasteyourlives-common.toml`, with the defaults and the maths in the file's comments.
@@ -247,6 +255,6 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
 
 ## Verification tools
 - `./gradlew test`: 61 JUnit tests (the scaled counter size and its position maths (`HudLayout`), the Structures presets (`RarityPreset`: numbers, representable by the slider, match), the config screen's typed numbers, percentages (rounded to 0.1 and converted to the file's fraction without binary noise) and chance sentence (`ConfigValues`), the lab's chest and ore draw (`LabSpotPicker`), tiers up to 15 lives, no-repeat phrase pick, start vs cap, spread maths (`SpreadMath`), the config slider and typed values (`SpacingScale`), simulator salts = structure set JSON, language file and line wrapping, "Nice." colors, HUD position maths and its texts).
-- `./gradlew runGameTestServer`: 48 server tests with a fake player, the rarity simulator against the game's own placement (`RaritySimulatorGameTests`, 8 spacing pairs), the lab relocation (`LabRelocationGameTests`, `SpreadGameTests.labsMoveAwayFromBunkersAndBunkersStay`), the lab structure file, the spread settings (identical to the old vanilla placement at the defaults; values come from the config), the lab chest system and the lab biome palettes (the code is in `src/gametest`, not in the JAR).
+- `./gradlew runGameTestServer`: 49 server tests with a fake player, the rarity simulator against the game's own placement (`RaritySimulatorGameTests`, 8 spacing pairs), the lab relocation (`LabRelocationGameTests`, `SpreadGameTests.labsMoveAwayFromBunkersAndBunkersStay`), the lab structure file, the spread settings (identical to the old vanilla placement at the defaults; values come from the config), the lab chest system and the lab biome palettes (the code is in `src/gametest`, not in the JAR).
 - `./gradlew runSmokeClient`, `runSmokeItemClient`, `runSmokeStructureClient` (places the bare lab, scans for containers), `runSmokeWorldgenClient` (natural labs, chests, hearts, ocean and mountain), `runSmokeBiomeLotClient` (lab placed in plains, desert, badlands, snowy, jungle, cherry grove and swamp spots: palette counts and screenshots), `runSmokeBunkerClient` (natural bunkers: biome, levelling, entrance approach, roof, water, chest), `runSmokeHudClient` (real J key, drag, the 8 presets, x15 at 300% size and 60% opacity at the edge, full-size shots at 75/125/175%, config file; the test turns off pause-on-lost-focus, without window focus the game pauses and ignores J), `runSmokeConfigClient` (config screen through the Mods menu, every page, own folder `run/smoke-config`; run it twice: the 2nd run checks the values after a restart, then opens the screen from the pause menu in a new world and lowers `maxLives`), `runPlayLabClient` (development: a creative world with the bare lab to build in; `-PlabNbt=<file>` places a candidate template; `-PlabReal=true` generates the real lab with chests and ores, not yet tried), `runSmokeRelocationClient` (labs moved away from a bunker in a real world: both generated, no overlap, `/locate`, pictures from above), `runSmokeServer` (dedicated server in `run/smoke-server`; stop it by hand), `runPlayClient`: real client scripts; screenshots in `run/smoke` and
   `run/play` (git-ignored). Details and results are in `NOTES.md`.

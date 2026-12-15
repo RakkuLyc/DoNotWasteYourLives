@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -32,6 +33,8 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * a random number of chests (min..max) is placed on that many different chest spots, 1 or 2 of them hold a Heart (their own loot
  * table), and every ore marker becomes an iron, gold or diamond ore by weight. Runs once per piece (chunk) of the laboratory,
  * always with the whole list of blocks; every draw uses a seed taken only from the structure's position, so all the pieces agree.
+ * Optionally ({@code unchosen_become}) a chest spot that was not drawn is replaced by a block (the bunker's file holds a chest marker on
+ * every spot); without it, such a spot keeps what the template has (the laboratory's file has no chests).
  */
 public final class LabSpotsProcessor extends StructureProcessor {
     /** A chest spot: position in the template file and the direction the chest faces (in file coordinates; the game rotates it). */
@@ -63,7 +66,8 @@ public final class LabSpotsProcessor extends StructureProcessor {
         Codec.intRange(0, 1000).fieldOf("max_hearts").forGetter(p -> p.maxHearts),
         Spot.CODEC.listOf().fieldOf("chests").forGetter(p -> p.spots),
         BlockPos.CODEC.listOf().optionalFieldOf("ore_markers", List.of()).forGetter(p -> p.oreMarkers),
-        Ore.CODEC.listOf().optionalFieldOf("ores", List.of()).forGetter(p -> p.ores)
+        Ore.CODEC.listOf().optionalFieldOf("ores", List.of()).forGetter(p -> p.ores),
+        BuiltInRegistries.BLOCK.byNameCodec().optionalFieldOf("unchosen_become").forGetter(p -> p.unchosenBecome)
     ).apply(i, LabSpotsProcessor::new)).validate(p -> {
         if (p.minChests > p.maxChests || p.minHearts > p.maxHearts) {
             return DataResult.error(() -> "min is above max");
@@ -92,9 +96,11 @@ public final class LabSpotsProcessor extends StructureProcessor {
     private final List<Spot> spots;
     private final List<BlockPos> oreMarkers;
     private final List<Ore> ores;
+    private final Optional<Block> unchosenBecome;
 
     public LabSpotsProcessor(ResourceLocation lootTable, ResourceLocation heartLootTable, int minChests, int maxChests, int minHearts,
-                             int maxHearts, List<Spot> spots, List<BlockPos> oreMarkers, List<Ore> ores) {
+                             int maxHearts, List<Spot> spots, List<BlockPos> oreMarkers, List<Ore> ores,
+                             Optional<Block> unchosenBecome) {
         this.lootTable = lootTable;
         this.heartLootTable = heartLootTable;
         this.minChests = minChests;
@@ -104,6 +110,7 @@ public final class LabSpotsProcessor extends StructureProcessor {
         this.spots = List.copyOf(spots);
         this.oreMarkers = List.copyOf(oreMarkers);
         this.ores = List.copyOf(ores);
+        this.unchosenBecome = unchosenBecome;
     }
 
     @Override
@@ -148,6 +155,7 @@ public final class LabSpotsProcessor extends StructureProcessor {
         // what to put where, by position in the file; the two lists go together (same index = same block), the originals are in file coordinates
         Map<BlockPos, BlockState> states = new HashMap<>();
         Map<BlockPos, CompoundTag> tags = new HashMap<>();
+        unchosenBecome.ifPresent(block -> spots.forEach(s -> states.put(s.pos(), block.defaultBlockState()))); // overwritten below by the drawn ones
         for (LabSpotPicker.Chest c : plan.chests()) {
             Spot spot = spots.get(c.spot());
             CompoundTag tag = new CompoundTag();

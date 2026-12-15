@@ -2,7 +2,8 @@ package com.donotwasteyourlives.gametest;
 
 import com.donotwasteyourlives.DoNotWasteYourLives;
 import com.donotwasteyourlives.ModItems;
-import com.donotwasteyourlives.worldgen.LabChestPicker;
+import com.donotwasteyourlives.worldgen.LabSpotPicker;
+import com.donotwasteyourlives.worldgen.LabSpotsProcessor;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -22,15 +22,14 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
@@ -46,8 +45,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 
 /**
-  * Tests of the underground bunker: structure file, loot table (always 1 Glorified Heart), biome tag,
-  * draw of the single chest and placement with the JSON's processor (4 rotations, chunk by chunk). ./gradlew runGameTestServer
+  * Tests of the underground bunker: structure file and its 36 chest markers, loot tables (the Glorified chest always holds
+  * exactly 1 Glorified Heart), biome tag, the draw of 4-15 chests and placement with the JSON's processor (4 rotations, chunk by chunk). ./gradlew runGameTestServer
  */
 @GameTestHolder(DoNotWasteYourLives.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -56,9 +55,9 @@ public final class BunkerGameTests {
     private static final String TEMPLATE = "empty";
     private static final ResourceLocation BUNKER = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "underground_bunker");
     private static final ResourceLocation LOOT = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "chests/underground_bunker");
+    /** The table of the chest that holds the Glorified Heart (it includes {@link #LOOT}). */
+    private static final ResourceLocation GLORIFIED_LOOT = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "chests/underground_bunker_glorified");
     private static final ResourceLocation PROCESSORS = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "underground_bunker_chests");
-    private static final BoundingBox FOOTPRINT = new BoundingBox(1, 0, 11, 18, 16, 24);
-    private static final Set<Integer> LEVELS = Set.of(2);
     private static final Set<net.minecraft.world.item.Item> SEEDS =
         Set.of(Items.WHEAT_SEEDS, Items.BEETROOT_SEEDS, Items.MELON_SEEDS, Items.PUMPKIN_SEEDS);
 
@@ -74,40 +73,92 @@ public final class BunkerGameTests {
         return helper.getLevel().getStructureManager().get(BUNKER).orElseThrow(() -> new AssertionError("bunker template missing"));
     }
 
+    private static LabSpotsProcessor spots(GameTestHelper helper) {
+        StructureProcessorList list = helper.getLevel().registryAccess().registryOrThrow(Registries.PROCESSOR_LIST)
+            .getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST, PROCESSORS));
+        return list.list().stream().filter(LabSpotsProcessor.class::isInstance).map(LabSpotsProcessor.class::cast).findFirst()
+            .orElseThrow(() -> new AssertionError("the bunker processor list has no lab_spots processor"));
+    }
+
+    /**
+     * The file holds 36 chest MARKERS (the author's hand-placed spots): exactly the 36 spots of the processor's data, with the same
+     * facing, all single chests, and no other container.
+     */
     @GameTest(template = TEMPLATE)
-    public static void bunkerFileHasExpectedSizeAndNoContainers(GameTestHelper helper) {
+    public static void bunkerFileHasTheExpectedSizeAndTheMarkersOfTheData(GameTestHelper helper) {
         StructureTemplate t = bunker(helper);
-        check(helper, t.getSize().getX() == 20 && t.getSize().getY() == 17 && t.getSize().getZ() == 26, "bunker size is " + t.getSize());
+        check(helper, t.getSize().getX() == 32 && t.getSize().getY() == 27 && t.getSize().getZ() == 44, "bunker size is " + t.getSize());
         for (net.minecraft.world.level.block.Block b : new net.minecraft.world.level.block.Block[] {
-            Blocks.CHEST, Blocks.TRAPPED_CHEST, Blocks.ENDER_CHEST, Blocks.BARREL}) {
+            Blocks.TRAPPED_CHEST, Blocks.ENDER_CHEST, Blocks.BARREL}) {
             int n = t.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), b).size();
             check(helper, n == 0, "bunker file has " + n + " x " + b.getName().getString());
+        }
+        Map<BlockPos, BlockState> markers = new HashMap<>();
+        for (StructureTemplate.StructureBlockInfo info : t.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.CHEST)) {
+            markers.put(info.pos(), info.state());
+            check(helper, info.nbt() == null, "marker at " + info.pos() + " carries block entity data");
+            check(helper, info.state().getValue(ChestBlock.TYPE) == net.minecraft.world.level.block.state.properties.ChestType.SINGLE,
+                "marker at " + info.pos() + " is half of a double chest");
+        }
+        LabSpotsProcessor proc = spots(helper);
+        check(helper, markers.size() == 36 && proc.spots().size() == 36, "markers in the file: " + markers.size() + ", spots in the data: " + proc.spots().size());
+        for (LabSpotsProcessor.Spot spot : proc.spots()) {
+            BlockState st = markers.get(spot.pos());
+            check(helper, st != null, "the data has a spot at " + spot.pos() + " but the file has no chest marker there");
+            check(helper, st.getValue(ChestBlock.FACING) == spot.facing(), "spot " + spot.pos() + " faces " + spot.facing() + " in the data and "
+                + st.getValue(ChestBlock.FACING) + " in the file");
         }
         helper.succeed();
     }
 
+    private static LootTable table(GameTestHelper helper, ResourceLocation id) {
+        return helper.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, id));
+    }
+
+    private static LootParams chestParams(GameTestHelper helper) {
+        return new LootParams.Builder(helper.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
+    }
+
+    private static void checkOthers(GameTestHelper helper, List<ItemStack> stacks, String table) {
+        for (ItemStack stack : stacks) {
+            check(helper, !stack.is(ModItems.BEATING_HEART.get()), "plain Heart in " + table);
+            check(helper, !stack.is(ModItems.GLORIFIED_HEART.get()), "Glorified Heart in " + table);
+            check(helper, SEEDS.contains(stack.getItem()) || stack.has(DataComponents.FOOD), "unexpected item in " + table + ": " + stack);
+        }
+    }
+
+    /** The common loot (every chest): no Heart of any kind, and 2 to 4 stacks. (Provisional list: seeds and food.) */
     @GameTest(template = TEMPLATE)
-    public static void bunkerLootHasExactlyOneGlorifiedHeartAndFoodOrSeeds(GameTestHelper helper) {
-        LootTable table = helper.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, LOOT));
-        LootParams params = new LootParams.Builder(helper.getLevel())
-            .withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
-        int minOthers = Integer.MAX_VALUE;
+    public static void bunkerLootHasNoHeartAndTwoToFourStacks(GameTestHelper helper) {
+        LootTable table = table(helper, LOOT);
+        LootParams params = chestParams(helper);
+        for (int i = 0; i < 500; i++) {
+            List<ItemStack> stacks = table.getRandomItems(params);
+            checkOthers(helper, stacks, "bunker loot");
+            check(helper, stacks.size() >= 2 && stacks.size() <= 4, "roll " + i + " had " + stacks.size() + " stacks");
+        }
+        helper.succeed();
+    }
+
+    /** The Glorified chest: always exactly 1 Glorified Heart, plus one roll of the common loot. */
+    @GameTest(template = TEMPLATE)
+    public static void bunkerGlorifiedLootHasExactlyOneGlorifiedHeartPlusTheCommonLoot(GameTestHelper helper) {
+        LootTable table = table(helper, GLORIFIED_LOOT);
+        LootParams params = chestParams(helper);
         for (int i = 0; i < 500; i++) {
             int hearts = 0;
-            int others = 0;
+            List<ItemStack> others = new ArrayList<>();
             for (ItemStack stack : table.getRandomItems(params)) {
                 if (stack.is(ModItems.GLORIFIED_HEART.get())) {
                     hearts += stack.getCount();
                 } else {
-                    others += stack.getCount();
-                    check(helper, !stack.is(ModItems.BEATING_HEART.get()), "plain Heart in bunker loot");
-                    check(helper, SEEDS.contains(stack.getItem()) || stack.has(DataComponents.FOOD), "unexpected item: " + stack);
+                    others.add(stack);
                 }
             }
+            checkOthers(helper, others, "Glorified loot");
             check(helper, hearts == 1, "roll " + i + " gave " + hearts + " Glorified Hearts");
-            minOthers = Math.min(minOthers, others);
+            check(helper, others.size() >= 2 && others.size() <= 4, "roll " + i + " had " + others.size() + " other stacks");
         }
-        check(helper, minOthers >= 2, "a roll had only " + minOthers + " other items");
         helper.succeed();
     }
 
@@ -127,63 +178,26 @@ public final class BunkerGameTests {
         helper.succeed();
     }
 
-    private static Map<BlockPos, BlockState> plainCells(GameTestHelper helper, StructureTemplate t, BlockPos origin) {
-        ServerLevel level = helper.getLevel();
-        t.placeInWorld(level, origin, origin, new StructurePlaceSettings(), RandomSource.create(1), 2);
-        Map<BlockPos, BlockState> cells = new HashMap<>();
-        for (int x = 0; x < t.getSize().getX(); x++) {
-            for (int y = 0; y < t.getSize().getY(); y++) {
-                for (int z = 0; z < t.getSize().getZ(); z++) {
-                    cells.put(new BlockPos(x, y, z), level.getBlockState(origin.offset(x, y, z)));
-                }
-            }
-        }
-        return cells;
-    }
-
-    @GameTest(template = TEMPLATE)
-    public static void bunkerChestSpotIsAlwaysExactlyOne(GameTestHelper helper) {
-        Map<BlockPos, BlockState> cells = plainCells(helper, bunker(helper), new BlockPos(50000, 0, 50000));
-        Map<BlockPos, List<Direction>> candidates = LabChestPicker.candidates(cells, FOOTPRINT, LEVELS);
-        StringBuilder map = new StringBuilder("[BUNKER] candidates on file y=2: " + candidates.size()
-            + " (C = candidate, # = solid, . = air, o = other; x across, z down)\n");
-        for (int z = 10; z <= 25; z++) {
-            map.append(String.format("z=%2d ", z));
-            for (int x = 0; x <= 19; x++) {
-                BlockPos p = new BlockPos(x, 2, z);
-                BlockState st = cells.get(p);
-                map.append(candidates.containsKey(p) ? 'C' : st.isAir() ? '.'
-                    : st.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) ? '#' : 'o');
-            }
-            map.append('\n');
-        }
-        LOG.info(map.toString());
-        check(helper, candidates.size() >= 5, "only " + candidates.size() + " candidate spots");
-        Map<BlockPos, Integer> usage = new HashMap<>();
-        for (int seed = 0; seed < 2000; seed++) {
-            List<LabChestPicker.Spot> spots = LabChestPicker.pick(cells, FOOTPRINT, LEVELS, 1, 1, new XoroshiroRandomSource(seed));
-            check(helper, spots.size() == 1, "seed " + seed + " gave " + spots.size() + " chests");
-            LabChestPicker.Spot s = spots.get(0);
-            check(helper, candidates.containsKey(s.pos()) && candidates.get(s.pos()).contains(s.facing()), "spot outside candidates: " + s);
-            usage.merge(s.pos(), 1, Integer::sum);
-        }
-        LOG.info("[BUNKER] 2000 seeds: {} different spots used of {} candidates", usage.size(), candidates.size());
-        check(helper, usage.size() >= Math.min(candidates.size(), 5), "too few spots ever used: " + usage.size());
-        helper.succeed();
-    }
-
-    @GameTest(template = TEMPLATE)
-    public static void bunkerPlacementGivesOneValidChestInEveryRotation(GameTestHelper helper) {
+    /**
+     * Places the bunker with the JSON's processors, chunk by chunk like world generation, in the 4 rotations and at several positions,
+     * and compares the world with the processor's own plan: the drawn chests (position, rotated facing, loot table), exactly one
+     * Glorified chest, and every other marker turned into cave air (no chest left over, no block entity left over).
+     */
+    @GameTest(template = TEMPLATE, timeoutTicks = 3000)
+    public static void bunkerPlacementFollowsThePlanInEveryRotation(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         StructureTemplate t = bunker(helper);
+        LabSpotsProcessor proc = spots(helper);
         StructureProcessorList list = level.registryAccess().registryOrThrow(Registries.PROCESSOR_LIST)
             .getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST, PROCESSORS));
         int run = 0;
+        int totalChests = 0;
         for (Rotation rotation : Rotation.values()) {
-            for (int k = 0; k < 3; k++) {
-                BlockPos origin = new BlockPos(60000 + 100 * run, 0, 60000 + 100 * k);
+            for (int k = 0; k < 4; k++) {
+                BlockPos origin = new BlockPos(60000 + 120 * run, 0, 60000 + 120 * k);
                 run++;
-                BoundingBox box = t.getBoundingBox(new StructurePlaceSettings().setRotation(rotation), origin);
+                StructurePlaceSettings rot = new StructurePlaceSettings().setRotation(rotation);
+                BoundingBox box = t.getBoundingBox(rot, origin);
                 for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
                     for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
                         ChunkPos chunk = new ChunkPos(cx, cz);
@@ -196,36 +210,68 @@ public final class BunkerGameTests {
                         t.placeInWorld(level, origin, origin, settings, RandomSource.create(cx * 31L + cz), 2);
                     }
                 }
-                List<BlockPos> chests = new ArrayList<>();
-                BlockPos.betweenClosedStream(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())
-                    .forEach(p -> {
-                        if (level.getBlockState(p).is(Blocks.CHEST)) {
-                            chests.add(p.immutable());
-                        }
-                    });
                 String where = rotation + " at " + origin;
-                check(helper, chests.size() == 1, where + ": " + chests.size() + " chests, expected exactly 1");
-                BlockPos p = chests.get(0);
-                BlockState st = level.getBlockState(p);
-                Direction f = st.getValue(ChestBlock.FACING);
-                check(helper, level.getBlockState(p.relative(f.getOpposite())).isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO),
-                    where + ": no solid wall behind the chest");
-                check(helper, level.getBlockState(p.relative(f)).isAir() && level.getBlockState(p.above()).isAir(), where + ": chest blocked");
-                check(helper, p.getY() - origin.getY() == 2, where + ": chest not on the floor level (y offset " + (p.getY() - origin.getY()) + ")");
-                ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(p);
-                check(helper, chest != null && chest.getLootTable() != null && chest.getLootTable().location().equals(LOOT),
-                    where + ": wrong loot table");
-                chest.unpackLootTable(null);
+                LabSpotsProcessor.Plan plan = proc.plan(origin);
+                Map<BlockPos, String> expected = new HashMap<>();   // world position -> facing + loot table
                 int glorified = 0;
-                for (int i = 0; i < chest.getContainerSize(); i++) {
-                    if (chest.getItem(i).is(ModItems.GLORIFIED_HEART.get())) {
-                        glorified += chest.getItem(i).getCount();
+                for (LabSpotPicker.Chest c : plan.chests()) {
+                    LabSpotsProcessor.Spot s = proc.spots().get(c.spot());
+                    BlockPos world = origin.offset(StructureTemplate.calculateRelativePosition(rot, s.pos()));
+                    expected.put(world, rotation.rotate(s.facing()) + " " + (c.heart() ? proc.heartLootTable() : proc.lootTable()));
+                    glorified += c.heart() ? 1 : 0;
+                }
+                check(helper, plan.chests().size() >= 4 && plan.chests().size() <= 15, where + ": planned " + plan.chests().size() + " chests");
+                check(helper, glorified == 1, where + ": planned " + glorified + " Glorified chests");
+                Map<BlockPos, String> found = new HashMap<>();
+                for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    if (level.getBlockState(p).is(Blocks.CHEST)) {
+                        BlockEntity be = level.getBlockEntity(p);
+                        check(helper, be instanceof ChestBlockEntity, where + ": no chest block entity at " + p);
+                        found.put(p.immutable(), level.getBlockState(p).getValue(ChestBlock.FACING) + " " + ((ChestBlockEntity) be).getLootTable().location());
                     }
                 }
-                check(helper, glorified == 1, where + ": chest holds " + glorified + " Glorified Hearts");
+                check(helper, found.equals(expected), where + ": chests in the world differ from the plan: expected " + expected.size()
+                    + " found " + found.size());
+                for (LabSpotsProcessor.Spot s : proc.spots()) {
+                    BlockPos world = origin.offset(StructureTemplate.calculateRelativePosition(rot, s.pos()));
+                    if (!expected.containsKey(world)) {
+                        check(helper, level.getBlockState(world).is(Blocks.CAVE_AIR), where + ": undrawn spot " + world + " is " + level.getBlockState(world));
+                        check(helper, level.getBlockEntity(world) == null, where + ": undrawn spot " + world + " kept a block entity");
+                    }
+                }
+                totalChests += found.size();
             }
         }
-        LOG.info("[BUNKER] {} placements (4 rotations x 3, chunk by chunk): exactly 1 chest with 1 Glorified Heart each", run);
+        LOG.info("[BUNKER] {} placements (4 rotations, chunk by chunk): {} chests, 1 Glorified chest each", run, totalChests);
+        helper.succeed();
+    }
+
+    /** The data over thousands of positions: every count from 4 to 15, every spot used, exactly 1 Glorified chest. */
+    @GameTest(template = TEMPLATE)
+    public static void bunkerPlansHaveTheWantedDistribution(GameTestHelper helper) {
+        LabSpotsProcessor proc = spots(helper);
+        int[] counts = new int[16];
+        int[] used = new int[proc.spots().size()];
+        for (int i = 0; i < 6000; i++) {
+            LabSpotsProcessor.Plan plan = proc.plan(new BlockPos(i * 37 - 90000, 0, i * 91 + 5));
+            counts[plan.chests().size()]++;
+            int hearts = 0;
+            for (LabSpotPicker.Chest c : plan.chests()) {
+                used[c.spot()]++;
+                hearts += c.heart() ? 1 : 0;
+            }
+            check(helper, hearts == 1, "plan " + i + " has " + hearts + " Glorified chests");
+        }
+        for (int n = 0; n < 16; n++) {
+            check(helper, (n >= 4) == (counts[n] > 0), "chest count " + n + " came out " + counts[n] + " times");
+            if (n >= 4) {
+                check(helper, counts[n] > 6000 / 12 / 2, "chest count " + n + " is too rare: " + counts[n]);
+            }
+        }
+        for (int i = 0; i < used.length; i++) {
+            check(helper, used[i] > 0, "spot " + i + " is never drawn");
+        }
+        LOG.info("[BUNKER] 6000 plans, chest counts 4..15: {}", java.util.Arrays.toString(java.util.Arrays.copyOfRange(counts, 4, 16)));
         helper.succeed();
     }
 
