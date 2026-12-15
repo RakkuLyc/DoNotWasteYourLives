@@ -41,7 +41,7 @@ MIT, see `LICENSE`.
 
 A large, well-preserved military bunker built into the ground: a trench and a ramp lead to an armoured door, and inside there is an upper floor
 of sci-fi and military rooms and, below it, a big dark hall. Each bunker has **4 to 15 chests** spread over its two floors, and exactly **one of them holds a
-Glorified Heart**; the others hold a few seeds or food. It generates on land only (never in oceans, rivers or on beaches),
+Glorified Heart**; the others hold seeds, food, potions, books, tools and now and then something valuable: diamonds, enchanted books, ender pearls, netherite and, rarely, a Totem of Undying or an enchanted golden apple. It generates on land only (never in oceans, rivers or on beaches),
 roughly once per 960x960 blocks by default (config `bunkerSpacingBlocks`), and the terrain around the entrance is levelled so you can walk in. Find one with
 `/locate structure donotwasteyourlives:underground_bunker`.
 

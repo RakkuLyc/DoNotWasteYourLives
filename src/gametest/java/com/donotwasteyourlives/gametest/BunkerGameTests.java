@@ -58,8 +58,18 @@ public final class BunkerGameTests {
     /** The table of the chest that holds the Glorified Heart (it includes {@link #LOOT}). */
     private static final ResourceLocation GLORIFIED_LOOT = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "chests/underground_bunker_glorified");
     private static final ResourceLocation PROCESSORS = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "underground_bunker_chests");
-    private static final Set<net.minecraft.world.item.Item> SEEDS =
-        Set.of(Items.WHEAT_SEEDS, Items.BEETROOT_SEEDS, Items.MELON_SEEDS, Items.PUMPKIN_SEEDS);
+    /** The items approved by the author (2026-12-15): the laboratory's list, plus diamond, enchanted book, ender pearl, netherite scrap and ingot, totem of undying. */
+    private static final Set<net.minecraft.world.item.Item> ALLOWED = Set.of(
+        Items.WHEAT_SEEDS, Items.BEETROOT_SEEDS, Items.MELON_SEEDS, Items.PUMPKIN_SEEDS, Items.BREAD, Items.APPLE, Items.CARROT,
+        Items.BAKED_POTATO, Items.COOKED_CHICKEN, Items.DRIED_KELP,
+        Items.GLASS_BOTTLE, Items.REDSTONE, Items.GLOWSTONE_DUST, Items.GUNPOWDER, Items.SUGAR, Items.SPIDER_EYE, Items.NETHER_WART,
+        Items.SLIME_BALL, Items.FERMENTED_SPIDER_EYE, Items.BLAZE_POWDER, Items.POTION,
+        Items.PAPER, Items.BOOK, Items.INK_SAC, Items.FEATHER, Items.WRITABLE_BOOK, Items.COMPASS, Items.CLOCK,
+        Items.TORCH, Items.IRON_NUGGET, Items.COAL, Items.BONE_MEAL, Items.STRING, Items.ARROW, Items.LEATHER, Items.SHEARS,
+        Items.FLINT_AND_STEEL, Items.BUCKET,
+        Items.COPPER_INGOT, Items.IRON_INGOT, Items.GOLD_NUGGET, Items.LAPIS_LAZULI, Items.GOLD_INGOT, Items.EMERALD,
+        Items.GOLDEN_CARROT, Items.GOLDEN_APPLE, Items.NAME_TAG, Items.EXPERIENCE_BOTTLE, Items.ENCHANTED_GOLDEN_APPLE,
+        Items.DIAMOND, Items.ENCHANTED_BOOK, Items.ENDER_PEARL, Items.NETHERITE_SCRAP, Items.NETHERITE_INGOT, Items.TOTEM_OF_UNDYING);
 
     private BunkerGameTests() {}
 
@@ -119,24 +129,80 @@ public final class BunkerGameTests {
         return new LootParams.Builder(helper.getLevel()).withParameter(LootContextParams.ORIGIN, Vec3.ZERO).create(LootContextParamSets.CHEST);
     }
 
-    private static void checkOthers(GameTestHelper helper, List<ItemStack> stacks, String table) {
+    /** Every stack must be an approved item and never a Heart of any kind. The separate enchanted golden apple roll is not counted as a stack of the 2-4 rolls. */
+    private static int checkOthers(GameTestHelper helper, List<ItemStack> stacks, String table) {
+        int counted = 0;
         for (ItemStack stack : stacks) {
             check(helper, !stack.is(ModItems.BEATING_HEART.get()), "plain Heart in " + table);
             check(helper, !stack.is(ModItems.GLORIFIED_HEART.get()), "Glorified Heart in " + table);
-            check(helper, SEEDS.contains(stack.getItem()) || stack.has(DataComponents.FOOD), "unexpected item in " + table + ": " + stack);
+            check(helper, ALLOWED.contains(stack.getItem()), "unexpected item in " + table + ": " + stack);
+            counted += stack.is(Items.ENCHANTED_GOLDEN_APPLE) ? 0 : 1;
         }
+        return counted;
     }
 
-    /** The common loot (every chest): no Heart of any kind, and 2 to 4 stacks. (Provisional list: seeds and food.) */
+    /** The common loot (every chest): no Heart of any kind, only approved items, 2 to 4 stacks plus at most one separate enchanted golden apple. */
     @GameTest(template = TEMPLATE)
-    public static void bunkerLootHasNoHeartAndTwoToFourStacks(GameTestHelper helper) {
+    public static void bunkerLootHasNoHeartOnlyApprovedItemsAndTwoToFourStacks(GameTestHelper helper) {
         LootTable table = table(helper, LOOT);
         LootParams params = chestParams(helper);
-        for (int i = 0; i < 500; i++) {
+        for (int i = 0; i < 2000; i++) {
             List<ItemStack> stacks = table.getRandomItems(params);
-            checkOthers(helper, stacks, "bunker loot");
-            check(helper, stacks.size() >= 2 && stacks.size() <= 4, "roll " + i + " had " + stacks.size() + " stacks");
+            int counted = checkOthers(helper, stacks, "bunker loot");
+            check(helper, counted >= 2 && counted <= 4, "roll " + i + " had " + counted + " stacks");
+            check(helper, stacks.size() - counted <= 1, "roll " + i + " had more than one enchanted golden apple");
         }
+        helper.succeed();
+    }
+
+    /**
+     * The odds of the common table (weights 238 in total, a separate 2% roll for the enchanted golden apple): 20,000 chests, about 60,000 draws. Each item must come out
+     * within a wide band around its expected count (a bit over 4 standard deviations), so a wrong weight fails and normal luck does not.
+     */
+    @GameTest(template = TEMPLATE, timeoutTicks = 1200)
+    public static void bunkerLootOddsMatchTheApprovedWeights(GameTestHelper helper) {
+        LootTable table = table(helper, LOOT);
+        LootParams params = chestParams(helper);
+        int chests = 20000;
+        Map<net.minecraft.world.item.Item, Integer> count = new HashMap<>();
+        int draws = 0;
+        int apples = 0;
+        int enchantedBooks = 0;
+        int booksWithoutEnchantment = 0;
+        for (int i = 0; i < chests; i++) {
+            for (ItemStack stack : table.getRandomItems(params)) {
+                if (stack.is(Items.ENCHANTED_GOLDEN_APPLE)) {
+                    apples++;
+                    continue;
+                }
+                draws++;
+                count.merge(stack.getItem(), 1, Integer::sum);
+                if (stack.is(Items.ENCHANTED_BOOK)) {
+                    enchantedBooks++;
+                    var stored = stack.get(DataComponents.STORED_ENCHANTMENTS);
+                    booksWithoutEnchantment += stored == null || stored.isEmpty() ? 1 : 0;
+                }
+            }
+        }
+        check(helper, booksWithoutEnchantment == 0, booksWithoutEnchantment + " enchanted books without an enchantment");
+        // enchanted golden apple: 2% per chest = 400 expected
+        check(helper, apples > 300 && apples < 500, "enchanted golden apples: " + apples + " of " + chests + " chests (expected about 400)");
+        // weight / 238 of the draws: [item, weight]
+        Object[][] expected = {{Items.DIAMOND, 4}, {Items.ENCHANTED_BOOK, 4}, {Items.ENDER_PEARL, 3}, {Items.NETHERITE_SCRAP, 2}, {Items.NETHERITE_INGOT, 1},
+            {Items.TOTEM_OF_UNDYING, 1}, {Items.GOLDEN_APPLE, 4}, {Items.EXPERIENCE_BOTTLE, 4}, {Items.EMERALD, 4}, {Items.GOLD_INGOT, 5}, {Items.IRON_INGOT, 8},
+            {Items.GOLDEN_CARROT, 4}, {Items.NAME_TAG, 2}};
+        StringBuilder log = new StringBuilder("[BUNKER-LOOT] " + draws + " draws from " + chests + " chests; enchanted golden apple " + apples + ":");
+        for (Object[] e : expected) {
+            net.minecraft.world.item.Item item = (net.minecraft.world.item.Item) e[0];
+            double p = (Integer) e[1] / 238.0;
+            double mean = draws * p;
+            double sigma = Math.sqrt(draws * p * (1 - p));
+            int got = count.getOrDefault(item, 0);
+            log.append(String.format(" %s %d (expected %.0f)", net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath(), got, mean));
+            check(helper, Math.abs(got - mean) <= 4.5 * sigma, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item) + " came out " + got + " times, expected "
+                + String.format("%.0f", mean) + " +- " + String.format("%.0f", 4.5 * sigma));
+        }
+        LOG.info(log.toString());
         helper.succeed();
     }
 
@@ -145,7 +211,7 @@ public final class BunkerGameTests {
     public static void bunkerGlorifiedLootHasExactlyOneGlorifiedHeartPlusTheCommonLoot(GameTestHelper helper) {
         LootTable table = table(helper, GLORIFIED_LOOT);
         LootParams params = chestParams(helper);
-        for (int i = 0; i < 500; i++) {
+        for (int i = 0; i < 1000; i++) {
             int hearts = 0;
             List<ItemStack> others = new ArrayList<>();
             for (ItemStack stack : table.getRandomItems(params)) {
@@ -155,9 +221,9 @@ public final class BunkerGameTests {
                     others.add(stack);
                 }
             }
-            checkOthers(helper, others, "Glorified loot");
+            int counted = checkOthers(helper, others, "Glorified loot");
             check(helper, hearts == 1, "roll " + i + " gave " + hearts + " Glorified Hearts");
-            check(helper, others.size() >= 2 && others.size() <= 4, "roll " + i + " had " + others.size() + " other stacks");
+            check(helper, counted >= 2 && counted <= 4, "roll " + i + " had " + counted + " other stacks");
         }
         helper.succeed();
     }

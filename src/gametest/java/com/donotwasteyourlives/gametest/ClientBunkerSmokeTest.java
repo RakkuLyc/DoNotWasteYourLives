@@ -417,6 +417,7 @@ public final class ClientBunkerSmokeTest {
                         int glorified = 0;
                         int plain = 0;
                         int others = 0;
+                        StringBuilder names = new StringBuilder();
                         for (int i = 0; i < chest.getContainerSize(); i++) {
                             var st = chest.getItem(i);
                             if (st.is(ModItems.GLORIFIED_HEART.get())) {
@@ -426,7 +427,11 @@ public final class ClientBunkerSmokeTest {
                             } else {
                                 others += st.getCount();
                             }
+                            if (!st.isEmpty()) {
+                                names.append(st.getCount()).append(' ').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath()).append(", ");
+                            }
                         }
+                        LOG.info(TAG + "{}: chest contents: {}", label, names);
                         BlockPos c = be.getBlockPos();
                         glorifiedTotal += glorified;
                         if (glorified > 0) {
