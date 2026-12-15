@@ -749,3 +749,17 @@ Delivered by the structure-kit session in `../Pendente` (`underground_bunker.nbt
 - Side effect for the author to decide: a bunker square of 128 blocks now leaves no free chunk for a lab with a 640 square (100% lost), and 256/256 loses ~16% of the labs. Options: accept (default settings are unaffected), or shrink the bunker's reach
   (e.g. a smaller `blend`), which changes the terrain around it. Not done.
 - Not fixed, out of scope (HYPOTHESIS, not measured): two bunkers (or two labs) can overlap each other when their square is very small (the minimum gap is 40% of the square: at 128 it is 3 chunks = 48 blocks, below the 57-block reach); the defaults are far from that.
+
+## 2026-12-15 — Check: is the new bunker size really the cause of the lab losses at 256/256?
+Author's question after step C (256/256 lost ~16% of the labs; with the v1 bunker it was 0%). Experiment: the same `LabRelocationGameTests.measureLabRelocation` (3 seeds, `./gradlew runGameTestServer`), with the v2 bunker, changing only
+`RaritySimulator.EXCLUSION_CHUNKS` (temporarily; restored with git, the committed value is 6). Labs lost after relocation (lab/bunker blocks):
+| zone | 256/256 | 640/128 | 128/960 | 320/480 | 640/192 | 640/960 | 500/500 |
+| 4 chunks (the v1 rule) | 0% | 0.33% | 0.63% | 0% | 0% | 0% | 0% |
+| 5 chunks | 3.98% | 50.24% | 1.34% | 0% | 0% | 0% | 0% |
+| 6 chunks (committed) | 15.75% | 100% | 2.26% | 0.58% | 1.91% | 0% | 0% |
+- Confirmed: the loss comes from the radius, and the radius comes from the bigger bunker (reach 39 -> 57 blocks). With 4 chunks the numbers are exactly the v1 ones (256/256 0%, 640/128 0.33%).
+  Why one chunk matters so much at 256/256: a lab spot can only be in a 10 x 10 chunk window of its 16 x 16 square; the forbidden area around a bunker spot is 9 x 9 (4), 11 x 11 (5) or 13 x 13 (6) chunks.
+- Finding: the rule is conservative (worst case: both buildings rotated toward each other). Reach by part: lab 41, bunker box 43, + pad margin 2, + blend 12. The BUILDINGS alone (41 + 43 = 84) are kept apart by 5 chunks (corner gap 96, 12 blocks to spare); with the old 4 chunks the gap was 80, so the
+  buildings themselves could touch by up to 4 blocks (so 4 really was too little). What 5 chunks does not guarantee is only the outermost 2 blocks of the 12-block terrain blend ring (57 + 41 = 98 > 96): that ring changes the terrain there only if the natural ground differs by more than ~10 blocks
+  from the ground level, and only at the lab's far corner in the worst rotation. HYPOTHESIS, not tested in a real world: such a graze would be hard to see.
+- Options for the author (not done): (a) keep 6 (no graze possible, more labs lost with small squares); (b) 5 chunks and accept the possible 2-block graze of the blend ring; (c) 5 chunks and `blend` 12 -> 9 in `underground_bunker.json` (then 41 + 45 + 9 = 95 < 96 and the reach test passes with 5), which makes the slope around the bunker steeper over a shorter distance.
