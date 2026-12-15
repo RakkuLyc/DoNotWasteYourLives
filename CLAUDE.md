@@ -133,11 +133,11 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
   dirt; dry grass does not exist in 1.21.1), taiga (podzol, no vines), stony (`stony_peaks`, windswept hills/gravelly hills/forest -> stone, gravel,
   cobblestone). The real jigsaw placement (`SinglePoolElement`: known shape + flags 18) does NOT erase a plant left without support, so a GameTest
   (`everyPaletteLeavesAValidLot`, placed the same way) checks that everything a palette puts in the lot can survive where it ends up.
-- Chests and ores: the processor `donotwasteyourlives:lab_spots` (`worldgen/LabSpotsProcessor`, second processor of the list `abandoned_lab_chests`, after `lab_biome`) puts them on spots the author
+- Chests and ore blocks: the processor `donotwasteyourlives:lab_spots` (`worldgen/LabSpotsProcessor`, second processor of the list `abandoned_lab_chests`, after `lab_biome`) puts them on spots the author
   placed by hand. All of it is data in the processor's JSON, in the template file's coordinates: 61 chest spots (`chests`: `pos` and `facing`, 13 in the basement y=2, 7 at y=5, 20 on the ground floor y=8,
   1 at y=9, 12 at y=10, 8 at y=11; three of them, `(31,8,2..4)`, are outside the building box), 10 ore markers (`ore_markers`: file z=17, x 15-20, y 2-3, in the basement) and the `ores` with weights.
   Each lab draws a number of chests uniform in `min_chests`..`max_chests` (**7 to 25**) on that many different spots (partial shuffle), then **1 or 2** (`min_hearts`..`max_hearts`, 50/50) of the chosen chests
-  hold the Heart (`heartChestChance` does not apply): so a lab has 1 or 2 Hearts in total, as before. Every marker becomes an ore by weight: iron ore 100, gold ore 50, diamond ore 25 (57.1% / 28.6% / 14.3%; plain stone ores, never empty).
+  hold the Heart (`heartChestChance` does not apply): so a lab has 1 or 2 Hearts in total, as before. Every marker becomes a BLOCK by weight: iron block 100, gold block 50, diamond block 25 (57.1% / 28.6% / 14.3%; solid blocks of the metal, not stone ores, never empty).
   Spots that are not drawn keep the block of the template (air, `cave_air`, moss carpet or vine). The draw is `worldgen/LabSpotPicker` (pure, JUnit-tested); every draw uses a seed taken only from the
   placement position (Xoroshiro, `Mth.getSeed(offset)` with a salt per use), so every chunk of the lab agrees. The chest facing is in file coordinates; the game rotates it with the structure.
   The codec checks that facings are horizontal, `min <= max <= spots` and `max_hearts <= min_chests`. A GameTest confirms that none of the 61 chests has a solid block above it (all can be opened).

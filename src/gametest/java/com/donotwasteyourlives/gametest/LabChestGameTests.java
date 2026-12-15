@@ -258,8 +258,7 @@ public final class LabChestGameTests {
                         check(helper, be instanceof ChestBlockEntity, where + ": no chest block entity at " + p);
                         found.put(p.immutable(), st.getValue(ChestBlock.FACING) + " " + ((ChestBlockEntity) be).getLootTable().location());
                     }
-                    check(helper, !st.is(Blocks.DIAMOND_BLOCK) && !st.is(Blocks.IRON_BLOCK), where + ": a placeholder or iron block is left at " + p);
-                    if (st.is(Blocks.IRON_ORE) || st.is(Blocks.GOLD_ORE) || st.is(Blocks.DIAMOND_ORE)) {
+                    if (st.is(Blocks.IRON_BLOCK) || st.is(Blocks.GOLD_BLOCK) || st.is(Blocks.DIAMOND_BLOCK)) {
                         ores++;
                     }
                 }
@@ -270,7 +269,7 @@ public final class LabChestGameTests {
                     check(helper, level.getBlockState(world).is(plan.ores().get(m)), where + ": ore marker " + m + " at " + world + " is "
                         + level.getBlockState(world) + ", planned " + plan.ores().get(m));
                 }
-                check(helper, ores >= proc.oreMarkers().size(), where + ": only " + ores + " ores");
+                check(helper, ores == proc.oreMarkers().size(), where + ": " + ores + " ore blocks, expected " + proc.oreMarkers().size());
                 totalChests += found.size();
                 totalHearts += hearts;
             }
@@ -300,9 +299,9 @@ public final class LabChestGameTests {
         check(helper, used.size() == proc.spots().size(), "only " + used.size() + " of " + proc.spots().size() + " chest spots were ever used");
         check(helper, Math.abs(oneHeart / (double) labs - 0.5) < 0.05, "labs with 1 Heart chest: " + oneHeart + " of " + labs);
         double total = ores.values().stream().mapToInt(Integer::intValue).sum();
-        double iron = ores.getOrDefault(Blocks.IRON_ORE, 0) / total;
-        double gold = ores.getOrDefault(Blocks.GOLD_ORE, 0) / total;
-        double diamond = ores.getOrDefault(Blocks.DIAMOND_ORE, 0) / total;
+        double iron = ores.getOrDefault(Blocks.IRON_BLOCK, 0) / total;
+        double gold = ores.getOrDefault(Blocks.GOLD_BLOCK, 0) / total;
+        double diamond = ores.getOrDefault(Blocks.DIAMOND_BLOCK, 0) / total;
         LOG.info("[LABSPOTS] {} labs: ore shares iron {} gold {} diamond {}; labs with 1 Heart chest {}; chest counts {}", labs, iron, gold, diamond, oneHeart, counts);
         check(helper, Math.abs(iron - 100 / 175.0) < 0.02 && Math.abs(gold - 50 / 175.0) < 0.02 && Math.abs(diamond - 25 / 175.0) < 0.02,
             "ore shares " + iron + " / " + gold + " / " + diamond + ", wanted 0.571 / 0.286 / 0.143");

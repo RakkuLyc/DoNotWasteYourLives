@@ -2145,15 +2145,15 @@
       ],
       "ores": [
         {
-          "block": "minecraft:iron_ore",
+          "block": "minecraft:iron_block",
           "weight": 100
         },
         {
-          "block": "minecraft:gold_ore",
+          "block": "minecraft:gold_block",
           "weight": 50
         },
         {
-          "block": "minecraft:diamond_ore",
+          "block": "minecraft:diamond_block",
           "weight": 25
         }
       ]
