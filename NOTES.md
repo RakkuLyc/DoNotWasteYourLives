@@ -628,3 +628,15 @@ Structures page was dropped at the author's request (never committed).
   118 classes (main 73, test 10, gametest 35) is identical to commit 3 (no class differs, not even a test class). The protected worldgen classes are therefore unchanged in behaviour.
 - Tests (2026-12-15): `./gradlew --offline test runGameTestServer build`: 57 unit tests, 46 game tests pass, jar 208,418 bytes (+3: the toml comment is 3 characters longer).
   No client was run for this commit alone because the bytecode is identical; the stage-wide client runs are listed below.
+
+## 2026-12-15 — Cleanup stage: stage-wide verification and the lab-processor measurement (branch `cleanup/2026-12`, after commit 4)
+
+- Real client and server runs on the final state of the branch (a1d8f86): `runSmokeClient` (lives 4,3,2,1,0; `LOCK RESULT: ... mode=SPECTATOR lives=0`), `runSmokeItemClient`, `runSmokeStructureClient`,
+  `runSmokeWorldgenClient` (5 distinct natural labs), `runSmokeBiomeLotClient`, `runSmokeBunkerClient` (8 natural bunkers, each 1 chest with 1 Glorified Heart), `runSmokeRelocationClient`
+  (8 cases, overlaps 0, `/locate` found the moved lab in 5) all reached their `DONE` line; `runSmokeServer` (dedicated server): mod loaded, `Done (0.996s)!`, no client-class error in the log; stopped by pid.
+  Config (twice) and HUD clients were run after commit 2 (see its section). Earlier commits changed nothing in worldgen bytecode, so these were NOT compared with a pre-cleanup run of the same script.
+- Known and unrelated: every client prints `Error while loading the narrator` (no `libflite.so` on this machine); `runSmokeClient` stayed on a black window after `DONE` again (3 of 4 runs now), the java process was
+  killed by pid. In the biome-lot run no spot of `snowy_plains` and `cherry_grove` was found inside the 8000x8000 scan (depends on the world seed; there is no earlier record of this script's result for them to compare).
+- Measurement (Gate A, "lab generation"; throw-away GameTest, deleted, never committed): the real lab placed chunk by chunk like world generation, same position, median of 20 placements after 5 warm-ups, 3 rounds:
+  no processors ~11 ms per lab; + `LabBiomeProcessor` ~12 ms (+1 ms); + `LabChestsProcessor` ~27 ms (+16 ms); both ~28 ms. The chest processor redoes its search for spots in every chunk piece (by design: all pieces must agree).
+  Decision: NOT optimised. A lab is generated once per about 640x640 blocks, so ~16 ms once is invisible, and caching would change executable code of two of the 8 protected worldgen classes (it would need the golden snapshot and a re-proof of identical output) for no gain a player can feel.
