@@ -665,3 +665,12 @@ Structures page was dropped at the author's request (never committed).
 - Author's note (2026-12-15): the loot of the chests that do not hold a Heart will be widened with more vanilla items in general (not only seeds and food). Which items and how many per chest: to be decided with the author before the loot table is changed.
 - Dev tool (2026-12-15): `./gradlew runPlayLabClient -PlabNbt=<file>` places the template read from that file (flags 18, like real generation) instead of the mod's own, to look at a candidate `.nbt` without replacing the active one.
   Used on `lab-redesign/abandoned_lab.nbt` (world `run/play/saves/lab-chests1797359797188`, origin 192 56 -113): the game loaded it and placed it without errors.
+
+## 2026-12-15 — Lab redesign, step 2: decisions for loot, Hearts and ore (no code yet)
+
+- The author approved the new template after looking at it in the client (`lab-redesign/abandoned_lab.nbt`).
+- Loot of the chests without a Heart: an own list with a laboratory theme (vanilla items chosen by theme with weights, approved by the author before it is written), 2 to 4 stacks per chest as today.
+  No references to vanilla loot tables. Nothing the author did not approve (no enchanted golden apple, no armour, no enchantments).
+- Hearts: the generator picks 1 or 2 of the drawn chests (50/50, as today) to hold 1 Heart each, besides the normal loot; the other chests only have the wide loot. The total stays 1 or 2 per lab.
+- Ore: every one of the 10 markers always becomes an ore (iron 100, gold 50, diamond 25).
+- Draft of the list was shown to the author for approval (see the conversation; the final list is written here once approved).
