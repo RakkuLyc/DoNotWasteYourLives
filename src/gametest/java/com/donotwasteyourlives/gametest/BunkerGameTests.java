@@ -276,13 +276,14 @@ public final class BunkerGameTests {
     }
 
     /**
-     * The lab's exclusion zone (RaritySimulator.EXCLUSION_CHUNKS) must keep the REAL buildings apart. Each building is placed at the corner of its start chunk and rotated around
-     * that corner (JigsawPlacement), so its box reaches up to its biggest horizontal side from the corner (the bunker also has the terrain pad: margin + blend). Two structures whose
-     * start chunks are more than EXCLUSION_CHUNKS apart have corners at least (EXCLUSION_CHUNKS + 1) * 16 blocks apart; that must be more than the two reaches added up.
-     * The numbers come from the template files and the structure JSON, so a bigger template makes this test fail instead of silently allowing overlaps.
+     * The author ACCEPTED (2026-12-15) that with the exclusion zone of EXCLUSION_CHUNKS = 4 chunks a lab and a bunker can touch at their outer edges in the worst case
+     * (measured with runSmokeOverlapClient: about 1% of the blocks of the structure placed first, in the lab's lot and fence). Each building is placed at the corner of its
+     * start chunk and rotated around it (JigsawPlacement), so it reaches up to its biggest horizontal side from the corner (the bunker also has the terrain pad: margin + blend).
+     * Start chunks more than EXCLUSION_CHUNKS apart have corners at least (EXCLUSION_CHUNKS + 1) * 16 blocks apart. This test does NOT demand that this exceeds the two reaches; it fails
+     * when the worst-case overlap grows beyond what was accepted (boxes 4 blocks, boxes with the terrain pad 18), so a bigger template or a bigger pad forces a new decision.
      */
     @GameTest(template = TEMPLATE)
-    public static void exclusionZoneCoversTheRealReachOfLabAndBunker(GameTestHelper helper) {
+    public static void worstCaseTouchOfLabAndBunkerStaysWithinTheAcceptedAmount(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         StructureTemplate lab = level.getStructureManager().get(ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "abandoned_lab")).orElseThrow();
         int labReach = reach(lab);
@@ -290,12 +291,15 @@ public final class BunkerGameTests {
             .get(ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "underground_bunker"));
         check(helper, structure instanceof com.donotwasteyourlives.worldgen.AdaptedJigsawStructure, "bunker structure is " + structure);
         var adapted = (com.donotwasteyourlives.worldgen.AdaptedJigsawStructure) structure;
-        int bunkerReach = reach(bunker(helper)) + adapted.padMargin() + adapted.blend();
+        int boxReach = reach(bunker(helper));
+        int regionReach = boxReach + adapted.padMargin() + adapted.blend();
         int gap = (com.donotwasteyourlives.worldgen.RaritySimulator.EXCLUSION_CHUNKS + 1) * 16;
-        LOG.info("[BUNKER] lab reach {} blocks, bunker reach {} (box + pad {} + blend {}), smallest corner gap the zone guarantees {}: {}",
-            labReach, bunkerReach, adapted.padMargin(), adapted.blend(), gap, gap > labReach + bunkerReach ? "OK" : "OVERLAP POSSIBLE");
-        check(helper, gap > labReach + bunkerReach, "a lab and a bunker whose start chunks are just outside the exclusion zone can overlap: corner gap " + gap
-            + " is not more than lab reach " + labReach + " + bunker reach " + bunkerReach);
+        int boxOverlap = Math.max(0, labReach + boxReach - gap);
+        int regionOverlap = Math.max(0, labReach + regionReach - gap);
+        LOG.info("[BUNKER] lab reach {}, bunker box reach {}, with pad {} + blend {}: {}; guaranteed corner gap {}; worst-case overlap: boxes {} blocks, with the terrain pad {} blocks (accepted: 4 and 18)",
+            labReach, boxReach, adapted.padMargin(), adapted.blend(), regionReach, gap, boxOverlap, regionOverlap);
+        check(helper, boxOverlap <= 4 && regionOverlap <= 18, "the worst-case overlap of a lab and a bunker grew beyond the accepted amount: boxes " + boxOverlap
+            + " (accepted 4), with the terrain pad " + regionOverlap + " (accepted 18)");
         helper.succeed();
     }
 

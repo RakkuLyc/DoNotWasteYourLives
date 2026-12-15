@@ -163,7 +163,7 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
 - Natural generation: structure `donotwasteyourlives:underground_bunker` of type `donotwasteyourlives:adapted_jigsaw` (`worldgen/AdaptedJigsawStructure`):
   it wraps an inline `minecraft:jigsaw` (`delegate`: one `single_pool_element`, rigid, random rotation, `project_start_to_heightmap WORLD_SURFACE_WG`,
   `start_height` -19, `liquid_settings: ignore_waterlogging`, `terrain_adaptation: none`) and adds a `TerrainPadPiece` BEFORE the bunker's piece (`ground_layer` 19).
-  Structure set `donotwasteyourlives:configurable_spread` (`source: bunker`; default square 960 blocks = 60 chunks, separation 24, about one bunker per 960x960 blocks), no exclusion zone of its own (the 6-chunk exclusion zone is the LAB's, around bunker spots; see Rarity setting).
+  Structure set `donotwasteyourlives:configurable_spread` (`source: bunker`; default square 960 blocks = 60 chunks, separation 24, about one bunker per 960x960 blocks), no exclusion zone of its own (the 4-chunk exclusion zone is the LAB's, around bunker spots; see Rarity setting).
   Biome tag `donotwasteyourlives:has_underground_bunker` = `#minecraft:is_overworld` minus ocean, river and beach (tag `remove`).
 - Terrain adaptation (`TerrainPadPiece`): inside the pad (the bunker's box + `pad_margin` 2) the surface is exactly the ground level
   (origin y + `ground_layer` 19); outside it follows the natural terrain limited to ground level +- the distance to the pad (1:1 slopes, up to `blend` 12
@@ -184,18 +184,21 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
   The world is cut into squares of that many blocks per side; each square gets at most one structure at a random spot; the minimum gap between two is 40% of the square.
   Bigger = rarer. Blocks are rounded to the nearest chunk (`worldgen/SpreadMath`: 500 -> 31 chunks, separation 12); the defaults give exactly the old 40/16 and 60/24.
 - `worldgen/ConfigurableSpreadPlacement` extends the vanilla `RandomSpreadStructurePlacement` (same position maths, so `/locate` and maps work); its type `donotwasteyourlives:configurable_spread`
-  is registered in `ModStructures.PLACEMENTS`; the structure sets keep only `source` (`lab` or `bunker`, an enum), `salt` and, for the lab only, `exclusion_zone` (6 chunks around the bunker spots; `RaritySimulator.EXCLUSION_CHUNKS`).
+  is registered in `ModStructures.PLACEMENTS`; the structure sets keep only `source` (`lab` or `bunker`, an enum), `salt` and, for the lab only, `exclusion_zone` (4 chunks around the bunker spots; `RaritySimulator.EXCLUSION_CHUNKS`).
 - The value is read live: `ConfigurableSpreadPlacement` overrides `spacing()`, `separation()` and `getPotentialStructureChunk` and swaps its internal vanilla grid when the
   config changes, so generation and `/locate` follow an edited file without a restart. Chunks already generated keep their structures; chunks not yet generated follow the new grid
-  (a new lab can appear near an old one). Labs and bunkers never share space, and neither is lost for it (since 2026-12-15): a lab whose normal spot has a bunker spot within 6 chunks (Chebyshev,
+  (a new lab can appear near an old one). Labs and bunkers are kept apart (a worst-case touch of a few blocks at the lab's outer edge is accepted, see below), and neither is lost for it (since 2026-12-15): a lab whose normal spot has a bunker spot within 4 chunks (Chebyshev,
   any bunker spot, even in an ocean) MOVES to the nearest free chunk of its own region (`worldgen/LabRelocation`, called from `ConfigurableSpreadPlacement.getPotentialStructureChunk`,
   so `/locate` finds it there): rings 1..16 around the normal spot, only the normal offsets (0 .. spacing - separation - 1, so two labs stay at least the separation apart),
-  nearest by straight distance. Bunkers are never moved or dropped. The lab's 6-chunk `exclusion_zone` stays as a safety net and only drops a lab that found no free chunk.
-  Measured with the 6-chunk zone (GameTest `LabRelocationGameTests`, 3 seeds, 2026-12-15): labs lost 0% at 640/960, 500/960, 500/500, 960/640, 16000/960 (before relocation: 4.5%, 4.4%, 33.2%, 10.4%, 5.3%);
-  15.75% at 256/256; 2.26% at 128/960; presets Common 320/480 0.58%, Very rare 1280/1920 0%; lab 640 with bunker 384 / 256 / 192: 0% / 0.02% / 1.91%; 100% at 640/128 and 128/128 (no free chunk: a bunker square of 128 leaves no room; the author accepted 128/128 on 2026-12-15, the 640/128 case is a consequence of the bigger bunker and NOT yet decided).
-  Shift: mean 30-63 blocks, max 208 (at 640/960: mean 47, max 176). Cost: 175 ns per call with relocation (34 plain).
-  Why 6 chunks: each building is placed at its start chunk's corner and rotated around it, so it reaches up to its biggest horizontal side from that corner: the lab 41 blocks, the bunker 57 (43 + pad margin 2 + blend 12).
-  Start chunks more than 6 apart have corners at least 7 x 16 = 112 blocks apart, more than 41 + 57 = 98. With 4 chunks the gap was 80, less than 98 (GameTest `exclusionZoneCoversTheRealReachOfLabAndBunker` failed with 4, passes with 6; it reads the template files and the pad values, so a bigger template fails it).
+  nearest by straight distance. Bunkers are never moved or dropped. The lab's 4-chunk `exclusion_zone` stays as a safety net and only drops a lab that found no free chunk.
+  Measured with the 4-chunk zone (GameTest `LabRelocationGameTests`, 3 seeds, 2026-12-15, with the v2 bunker): labs lost 0% at 640/960, 500/960, 500/500, 256/256, 960/640, 16000/960, 320/480, 1280/1920 and 640/192..384
+  (before relocation: 2.1%, 2.2%, 19.1%, 47.7%, 5.0%, 2.5%, 9.0%, 0.5%, 54.5%..14.3%); 0.33% at 640/128 (before 92.4%); 0.63% at 128/960; 100% at 128/128 (no free chunk is possible: accepted by the author, 2026-12-15).
+  Shift: mean 29-79 blocks, max 351 (at 640/960: mean 35, max 112). Cost: 154 ns per call with relocation (34 plain).
+  Why 4 chunks (author decision, 2026-12-15, over 5 and 6): each building is placed at its start chunk's corner and rotated around it, so it reaches up to its biggest horizontal side from that corner: the lab 41 blocks, the bunker box 43 (57 with the pad margin 2 and blend 12).
+  Start chunks more than 4 apart have corners at least 5 x 16 = 80 blocks apart, so in the worst case (both rotated toward each other) the boxes overlap by 4 blocks and the bunker's terrain region by 18. This is ACCEPTED: measured with `runSmokeOverlapClient` (both placement orders, flat plains) the second
+  structure changes about 1% of the blocks of the first, at the lab's outer lot and fence; no wall was visibly cut. Calculated frequency (not measured in a world): 0.11% of the labs at 640/960, 2.2% at 256/256 (buildings only). Not tested: a hillside, where the terrain blend could cut deeper.
+  GameTest `worstCaseTouchOfLabAndBunkerStaysWithinTheAcceptedAmount` reads the template files and the pad values and fails if the worst-case overlap grows beyond 4 (boxes) / 18 (with the terrain pad), so a bigger template or pad forces a new decision.
+  A 5- or 6-chunk zone would remove the touch but lose labs with small squares (256/256: 3.98% / 15.75%); option (c) was 5 chunks with `blend` 9 (not done).
 
 ### Config screen (NeoForge: Structures, Lives, Hearts, Interface)
 - Mods menu -> Do Not Waste Your Lives -> Config opens `client/config/ConfigScreen` (registered by the client-only entry point `client/DoNotWasteYourLivesClient`,

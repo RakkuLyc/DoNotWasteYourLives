@@ -37,7 +37,7 @@ public final class LivesConfig {
             .defineInRange("heartChestChance", DEFAULT_HEART_CHANCE, 0.0, 1.0);
         LAB_SPACING = b
             .comment("Rarity of the Abandoned Laboratory: the world is divided into squares of this many blocks per side, and each square gets at most one lab",
-                     "(it sits at a random spot inside its square; two labs are never closer than 40% of this value; a lab never starts within 6 chunks of a bunker:",
+                     "(it sits at a random spot inside its square; two labs are never closer than 40% of this value; a lab never starts within 4 chunks of a bunker:",
                      "its spot moves to the nearest free chunk of its square instead, and is only dropped if none is free, e.g. lab 128 with bunker 128).",
                      "Bigger = rarer. Default 640 (a 640 x 640 square = 40 chunks, 256 blocks minimum gap, about one lab per 410,000 blocks of area).",
                      "Rounded to the nearest chunk (16 blocks): 500 becomes 496. Range 128 to 16000.",
@@ -46,8 +46,8 @@ public final class LivesConfig {
             .defineInRange("labSpacingBlocks", DEFAULT_LAB_SPACING, MIN_SPACING, MAX_SPACING);
         BUNKER_SPACING = b
             .comment("Rarity of the Underground Bunker, same rules as labSpacingBlocks. Default 960 (a 960 x 960 square = 60 chunks, 384 blocks minimum gap).",
-                     "A bunker is never moved or dropped because of a lab (it still needs a valid biome). A lab that would start within 6 chunks of a bunker spot moves away inside its own square;",
-                     "measured: no lab lost with the defaults or 500/500; 16% lost with 256/256; all labs lost with a bunker square of 128 and a lab square of 640 or 128.")
+                     "A bunker is never moved or dropped because of a lab (it still needs a valid biome). A lab that would start within 4 chunks of a bunker spot moves away inside its own square;",
+                     "measured: no lab lost with the defaults, 500/500 or 256/256; 0.3% with lab 640 + bunker 128; all labs lost only with lab 128 + bunker 128.")
             .defineInRange("bunkerSpacingBlocks", DEFAULT_BUNKER_SPACING, MIN_SPACING, MAX_SPACING);
         SPEC = b.build();
     }
