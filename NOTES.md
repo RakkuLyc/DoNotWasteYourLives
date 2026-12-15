@@ -701,5 +701,6 @@ Structures page was dropped at the author's request (never committed).
 - Real client (2026-12-15): `runSmokeWorldgenClient` DONE: 5 natural labs, e.g. 8 chests/2 Hearts, 16/1, 22/1, 7/1; no diamond or iron block left in any lab, ocean and mountain included. `runSmokeStructureClient` DONE: the bare template has 0 chests and 0 barrels; the containers left are 1 blast furnace, 6 brewing stands,
   1 furnace and 3 smokers (as before). I looked at the exterior picture of the new template in a taiga. Not run, on purpose (the change does not touch them): Bunker, Relocation and BiomeLot smokes (the biome palettes are covered by the GameTest). The BiomeLot and Bunker runs of the queue had already finished with DONE before I stopped it; Relocation was stopped.
 - New dev option: `./gradlew runPlayLabClient -PlabReal=true` generates the real lab (`/place structure`: chests and ores) on natural terrain, to look at it in the client.
-- Not verified: the chests and ores seen by eye in a real lab (offer to the user), the item names inside a chest in the GUI.
+- Pictures: `worldgen_natural1_chest` (two chests side by side under a lamp) and `worldgen_natural2_chest` (one chest in a corner, an iron ore in the wall above) show real generated chests. `-PlabReal=true` was written but NOT run yet.
+- Not verified: the ores seen by eye in a whole lab, the item names inside a chest in the GUI.
 - Pending: the 32 vines that grew in the author's world are not in the template; Totem of Undying is not in the loot.
