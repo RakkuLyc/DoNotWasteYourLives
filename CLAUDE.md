@@ -113,8 +113,9 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
 ### Structures
 - `abandoned_lab`: an abandoned biological laboratory (vanilla structure template
   `src/main/resources/data/donotwasteyourlives/structure/abandoned_lab.nbt`, 42x23x36, DataVersion 3955, front towards -Z,
-  ground layer at y=7 of the file, cells below the ground outside the basement box are not recorded). The file has NO chests and
-  NO barrels (the author's 21 original containers were replaced by air); brewing stands, furnaces, smokers and lecterns remain, empty.
+  ground layer at y=7 of the file, cells below the ground outside the basement box are not recorded). The file has NO chests,
+  NO barrels, NO iron blocks and NO ore markers (the chest spots and ore markers are data of the processor, see below); brewing stands, furnaces, smokers and lecterns remain, empty
+  (the file records no block entities). The author built this version by hand in a test world (doors, buttons, pressure plates, panes, lanterns... as he left them).
 - It generates naturally: structure `donotwasteyourlives:abandoned_lab` (`minecraft:jigsaw`, one `single_pool_element`, rigid, random
   rotation, `terrain_adaptation: none`, `liquid_settings: ignore_waterlogging`, `step: surface_structures`), structure set with `donotwasteyourlives:configurable_spread` (`source: lab`; default square 640 blocks = 40 chunks, separation 16, about one lab per 640x640 blocks, frequency 1; see Rarity setting below), biome tag `donotwasteyourlives:has_abandoned_lab` = `#minecraft:is_overworld`
   minus ocean, river and beach (tag `remove`; the same rule as the bunker, so a lab never generates in those biomes; a start that lands in one is dropped, not moved).
@@ -132,20 +133,22 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
   dirt; dry grass does not exist in 1.21.1), taiga (podzol, no vines), stony (`stony_peaks`, windswept hills/gravelly hills/forest -> stone, gravel,
   cobblestone). The real jigsaw placement (`SinglePoolElement`: known shape + flags 18) does NOT erase a plant left without support, so a GameTest
   (`everyPaletteLeavesAValidLot`, placed the same way) checks that everything a palette puts in the lot can survive where it ends up.
-- Chests: the processor `donotwasteyourlives:lab_chests` (`worldgen/LabChestsProcessor`, list `abandoned_lab_chests`) places **1 or 2**
-  chests (50/50) when the lab is generated. Spots are found by `worldgen/LabChestPicker` in file coordinates: a free floor cell on
-  file y=2 (basement) or y=8 (ground floor) (`floor_levels`), inside the building (x 4-37, z 8-33), covered by a roof within 10
-  blocks, with a full solid block behind the chest, air in front and above, nowhere near doors, trapdoors, stairs, ladders, fence
-  gates or beds. Two chests are at least 10 blocks apart (X or Z) or 4 floors apart. The random seed comes only from the
-  placement position (Xoroshiro), so every chunk of the lab agrees on the same spots. The chest faces away from the wall and the
-  game rotates it with the structure.
-- Every lab chest currently uses the loot table `donotwasteyourlives:chests/abandoned_lab_heart`: exactly **1 Heart** (`beating_heart`) (so a lab has 1 or 2
-  hearts in total; `heartChestChance` does not apply) plus one roll of `chests/abandoned_lab`, the wide loot (the table of a chest WITHOUT a Heart, used by the
-  redesign of the lab chests that is in progress, see `NOTES.md`). The wide loot is 2-4 stacks drawn by weight (total 206) from: the old seeds and food (65: wheat/beetroot/melon/pumpkin seeds,
+- Chests and ores: the processor `donotwasteyourlives:lab_spots` (`worldgen/LabSpotsProcessor`, second processor of the list `abandoned_lab_chests`, after `lab_biome`) puts them on spots the author
+  placed by hand. All of it is data in the processor's JSON, in the template file's coordinates: 61 chest spots (`chests`: `pos` and `facing`, 13 in the basement y=2, 7 at y=5, 20 on the ground floor y=8,
+  1 at y=9, 12 at y=10, 8 at y=11; three of them, `(31,8,2..4)`, are outside the building box), 10 ore markers (`ore_markers`: file z=17, x 15-20, y 2-3, in the basement) and the `ores` with weights.
+  Each lab draws a number of chests uniform in `min_chests`..`max_chests` (**7 to 25**) on that many different spots (partial shuffle), then **1 or 2** (`min_hearts`..`max_hearts`, 50/50) of the chosen chests
+  hold the Heart (`heartChestChance` does not apply): so a lab has 1 or 2 Hearts in total, as before. Every marker becomes an ore by weight: iron ore 100, gold ore 50, diamond ore 25 (57.1% / 28.6% / 14.3%; plain stone ores, never empty).
+  Spots that are not drawn keep the block of the template (air, `cave_air`, moss carpet or vine). The draw is `worldgen/LabSpotPicker` (pure, JUnit-tested); every draw uses a seed taken only from the
+  placement position (Xoroshiro, `Mth.getSeed(offset)` with a salt per use), so every chunk of the lab agrees. The chest facing is in file coordinates; the game rotates it with the structure.
+  The codec checks that facings are horizontal, `min <= max <= spots` and `max_hearts <= min_chests`. A GameTest confirms that none of the 61 chests has a solid block above it (all can be opened).
+  The old search (`LabChestPicker` over free floors, type `lab_chests`) is no longer used by the lab; the bunker still uses it.
+- Lab loot (two tables): a chest that holds a Heart uses `donotwasteyourlives:chests/abandoned_lab_heart` (exactly **1 Heart** plus one roll of the wide table below, by reference); every other chest uses
+  `donotwasteyourlives:chests/abandoned_lab`, the wide loot: 2-4 stacks drawn by weight (total 206) from: the old seeds and food (65: wheat/beetroot/melon/pumpkin seeds,
   bread, apple, carrot, baked potato, cooked chicken, dried kelp), alchemy (40: glass bottle, redstone, glowstone dust, gunpowder, sugar, spider eye, nether wart, slime ball, fermented spider eye,
   blaze powder), potions (12: regeneration, healing, night vision, water breathing, swiftness), paper and books (26: paper, book, ink sac, feather, book and quill, compass, clock),
   tools and supplies (36: torch, iron nugget, coal, bone meal, string, arrow, leather, shears, flint and steel, bucket), metals and gems (21: copper ingot, iron ingot, gold nugget, lapis lazuli,
-  gold ingot, emerald) and rare (6: golden carrot, golden apple, name tag, bottle o' enchanting); plus a separate roll of **0.5% per chest** for one enchanted golden apple (the rarest item). The bunker's table is unchanged.
+  gold ingot, emerald) and rare (6: golden carrot, golden apple, name tag, bottle o' enchanting); plus a separate roll of **0.5% per chest** for one enchanted golden apple (the rarest item,
+  so it can also come out of a Heart chest). The bunker's table is unchanged.
 - `/place template donotwasteyourlives:abandoned_lab x y z` places only the bare building (no chests, no processor); use
   `/place structure donotwasteyourlives:abandoned_lab` to get the real thing. With `/place template` the y is the Y of the top
   grass block minus 7 (`~ ~-8 ~` on flat ground) and the point is the north-west corner of the lot.
@@ -243,7 +246,7 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
   wheel scrolls the page as before. No detail lines, one-line tooltips (the Size slider's tooltip mentions the wheel). Apply writes only the keys that changed. Restore defaults = top left, 100%, 100%.
 
 ## Verification tools
-- `./gradlew test`: 57 JUnit tests (the scaled counter size and its position maths (`HudLayout`), the Structures presets (`RarityPreset`: numbers, representable by the slider, match), the config screen's typed numbers, percentages (rounded to 0.1 and converted to the file's fraction without binary noise) and chance sentence (`ConfigValues`), tiers up to 15 lives, no-repeat phrase pick, start vs cap, spread maths (`SpreadMath`), the config slider and typed values (`SpacingScale`), simulator salts = structure set JSON, language file and line wrapping, "Nice." colors, HUD position maths and its texts).
-- `./gradlew runGameTestServer`: 47 server tests with a fake player, the rarity simulator against the game's own placement (`RaritySimulatorGameTests`, 8 spacing pairs), the lab relocation (`LabRelocationGameTests`, `SpreadGameTests.labsMoveAwayFromBunkersAndBunkersStay`), the lab structure file, the spread settings (identical to the old vanilla placement at the defaults; values come from the config), the lab chest system and the lab biome palettes (the code is in `src/gametest`, not in the JAR).
+- `./gradlew test`: 61 JUnit tests (the scaled counter size and its position maths (`HudLayout`), the Structures presets (`RarityPreset`: numbers, representable by the slider, match), the config screen's typed numbers, percentages (rounded to 0.1 and converted to the file's fraction without binary noise) and chance sentence (`ConfigValues`), tiers up to 15 lives, no-repeat phrase pick, start vs cap, spread maths (`SpreadMath`), the config slider and typed values (`SpacingScale`), simulator salts = structure set JSON, language file and line wrapping, "Nice." colors, HUD position maths and its texts).
+- `./gradlew runGameTestServer`: 48 server tests with a fake player, the rarity simulator against the game's own placement (`RaritySimulatorGameTests`, 8 spacing pairs), the lab relocation (`LabRelocationGameTests`, `SpreadGameTests.labsMoveAwayFromBunkersAndBunkersStay`), the lab structure file, the spread settings (identical to the old vanilla placement at the defaults; values come from the config), the lab chest system and the lab biome palettes (the code is in `src/gametest`, not in the JAR).
 - `./gradlew runSmokeClient`, `runSmokeItemClient`, `runSmokeStructureClient` (places the bare lab, scans for containers), `runSmokeWorldgenClient` (natural labs, chests, hearts, ocean and mountain), `runSmokeBiomeLotClient` (lab placed in plains, desert, badlands, snowy, jungle, cherry grove and swamp spots: palette counts and screenshots), `runSmokeBunkerClient` (natural bunkers: biome, levelling, entrance approach, roof, water, chest), `runSmokeHudClient` (real J key, drag, the 8 presets, x15 at 300% size and 60% opacity at the edge, full-size shots at 75/125/175%, config file; the test turns off pause-on-lost-focus, without window focus the game pauses and ignores J), `runSmokeConfigClient` (config screen through the Mods menu, every page, own folder `run/smoke-config`; run it twice: the 2nd run checks the values after a restart, then opens the screen from the pause menu in a new world and lowers `maxLives`), `runSmokeRelocationClient` (labs moved away from a bunker in a real world: both generated, no overlap, `/locate`, pictures from above), `runSmokeServer` (dedicated server in `run/smoke-server`; stop it by hand), `runPlayClient`: real client scripts; screenshots in `run/smoke` and
   `run/play` (git-ignored). Details and results are in `NOTES.md`.

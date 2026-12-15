@@ -2,16 +2,17 @@ package com.donotwasteyourlives.gametest;
 
 import com.donotwasteyourlives.DoNotWasteYourLives;
 import com.donotwasteyourlives.ModItems;
-import com.donotwasteyourlives.worldgen.LabChestPicker;
+import com.donotwasteyourlives.worldgen.LabSpotPicker;
+import com.donotwasteyourlives.worldgen.LabSpotsProcessor;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -23,14 +24,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
@@ -159,94 +158,73 @@ public final class LabChestGameTests {
         helper.succeed();
     }
 
-    /** Places the pure template (no processor) far away, to read the real laboratory from the world. */
-    private static Map<BlockPos, BlockState> plainLabCells(GameTestHelper helper, StructureTemplate lab, BlockPos origin) {
-        ServerLevel level = helper.getLevel();
-        lab.placeInWorld(level, origin, origin, new StructurePlaceSettings(), RandomSource.create(1), 2);
-        Map<BlockPos, BlockState> cells = new HashMap<>();
-        for (int x = 0; x < lab.getSize().getX(); x++) {
-            for (int y = 0; y < lab.getSize().getY(); y++) {
-                for (int z = 0; z < lab.getSize().getZ(); z++) {
-                    cells.put(new BlockPos(x, y, z), level.getBlockState(origin.offset(x, y, z)));
-                }
-            }
-        }
-        return cells;
+    private static LabSpotsProcessor spots(GameTestHelper helper) {
+        StructureProcessorList list = helper.getLevel().registryAccess().registryOrThrow(Registries.PROCESSOR_LIST)
+            .getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST, LAB_PROCESSORS));
+        return list.list().stream().filter(LabSpotsProcessor.class::isInstance).map(LabSpotsProcessor.class::cast).findFirst()
+            .orElseThrow(() -> new AssertionError("the lab processor list has no lab_spots processor"));
     }
 
+    /** The data (spots and ore markers) must fit the template: every spot is on a free cell and nothing is listed twice. */
     @GameTest(template = TEMPLATE)
-    public static void labChestSpotsAreSensibleAndRandom(GameTestHelper helper) {
-        Map<BlockPos, BlockState> cells = plainLabCells(helper, lab(helper), new BlockPos(30000, 0, 30000));
-        Map<BlockPos, List<Direction>> candidates = LabChestPicker.candidates(cells, FOOTPRINT, LEVELS);
-
-        Map<Integer, Integer> perFloor = new TreeMap<>();
-        candidates.keySet().forEach(p -> perFloor.merge(p.getY(), 1, Integer::sum));
-        LOG.info("[LABCHEST] candidates: {} in total, per file y: {}", candidates.size(), perFloor);
-        for (int y : perFloor.keySet()) {
-            StringBuilder map = new StringBuilder("[LABCHEST] map of file y=" + y + " (C = candidate, # = solid, . = air, o = other; x across, z down)\n");
-            for (int z = 8; z <= 33; z++) {
-                map.append(String.format("z=%2d ", z));
-                for (int x = 4; x <= 37; x++) {
-                    BlockPos p = new BlockPos(x, y, z);
-                    BlockState st = cells.get(p);
-                    map.append(candidates.containsKey(p) ? 'C' : st.isAir() ? '.'
-                        : st.isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) ? '#' : 'o');
-                }
-                map.append('\n');
+    public static void labSpotDataMatchesTheTemplate(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StructureTemplate lab = lab(helper);
+        LabSpotsProcessor proc = spots(helper);
+        BlockPos origin = new BlockPos(30000, 0, 30000);
+        lab.placeInWorld(level, origin, origin, new StructurePlaceSettings(), RandomSource.create(1), 2);
+        Set<BlockPos> seen = new HashSet<>();
+        List<String> blockedAbove = new ArrayList<>();
+        List<String> blockedFront = new ArrayList<>();
+        for (LabSpotsProcessor.Spot s : proc.spots()) {
+            BlockPos p = s.pos();
+            check(helper, p.getX() >= 0 && p.getY() >= 0 && p.getZ() >= 0 && p.getX() < 42 && p.getY() < 23 && p.getZ() < 36,
+                "chest spot " + p + " is outside the template");
+            check(helper, seen.add(p), "chest spot " + p + " is listed twice");
+            BlockState cell = level.getBlockState(origin.offset(p));
+            check(helper, !cell.isCollisionShapeFullBlock(level, origin.offset(p)), "chest spot " + p + " is inside a solid block: " + cell);
+            if (level.getBlockState(origin.offset(p).above()).isRedstoneConductor(level, origin.offset(p).above())) {
+                blockedAbove.add(p.toShortString());
             }
-            LOG.info(map.toString());
+            if (!level.getBlockState(origin.offset(p).relative(s.facing())).getCollisionShape(level, origin.offset(p).relative(s.facing())).isEmpty()) {
+                blockedFront.add(p.toShortString() + " " + s.facing());
+            }
         }
-        check(helper, candidates.size() >= 20, "only " + candidates.size() + " candidate spots");
-
-        int ones = 0;
-        int twos = 0;
-        Map<BlockPos, Integer> usage = new HashMap<>();
-        for (int seed = 0; seed < 2000; seed++) {
-            List<LabChestPicker.Spot> spots = LabChestPicker.pick(cells, FOOTPRINT, LEVELS, 1, 2, new XoroshiroRandomSource(seed));
-            check(helper, spots.size() == 1 || spots.size() == 2, "seed " + seed + " gave " + spots.size() + " chests");
-            if (spots.size() == 1) {
-                ones++;
-            } else {
-                twos++;
-                BlockPos a = spots.get(0).pos();
-                BlockPos b = spots.get(1).pos();
-                check(helper, Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getZ() - b.getZ())) >= LabChestPicker.MIN_DISTANCE
-                    || Math.abs(a.getY() - b.getY()) >= 4, "chests too close: " + a + " " + b);
-            }
-            for (LabChestPicker.Spot s : spots) {
-                check(helper, candidates.containsKey(s.pos()) && candidates.get(s.pos()).contains(s.facing()),
-                    "spot outside the candidates: " + s);
-                usage.merge(s.pos(), 1, Integer::sum);
-            }
-            // same seed, same choice (this is what keeps all the chunks in agreement)
-            check(helper, spots.equals(LabChestPicker.pick(cells, FOOTPRINT, LEVELS, 1, 2, new XoroshiroRandomSource(seed))),
-                "seed " + seed + " is not deterministic");
+        for (BlockPos m : proc.oreMarkers()) {
+            check(helper, seen.add(m), "ore marker " + m + " is also a chest spot or is listed twice");
+            BlockState cell = level.getBlockState(origin.offset(m));
+            check(helper, !cell.isCollisionShapeFullBlock(level, origin.offset(m)), "ore marker " + m + " is inside a solid block: " + cell);
         }
-        LOG.info("[LABCHEST] 2000 seeds: {} with 1 chest, {} with 2 chests, {} different spots used", ones, twos, usage.size());
-        check(helper, ones > 600 && twos > 600, "1/2 chest split looks wrong: " + ones + "/" + twos);
-        check(helper, usage.size() >= candidates.size() / 2, "only " + usage.size() + " of " + candidates.size() + " spots ever used");
+        check(helper, proc.spots().size() == 61 && proc.oreMarkers().size() == 10,
+            "expected 61 chest spots and 10 ore markers, found " + proc.spots().size() + " and " + proc.oreMarkers().size());
+        LOG.info("[LABSPOTS] chest spots with a solid block above (the chest cannot be opened): {} {}", blockedAbove.size(), blockedAbove);
+        LOG.info("[LABSPOTS] chest spots with a solid block in front: {} {}", blockedFront.size(), blockedFront);
+        check(helper, blockedAbove.isEmpty(), "chests that cannot be opened (solid block above): " + blockedAbove);
         helper.succeed();
     }
 
-    /** Places the laboratory with the JSON's processor, chunk by chunk, and checks each chest in the world. */
-    @GameTest(template = TEMPLATE)
-    public static void labPlacementGivesValidChestsInEveryRotation(GameTestHelper helper) {
+    /**
+     * Places the laboratory with the JSON's processors, chunk by chunk like world generation, in the 4 rotations and at several
+     * positions, and compares the world with the processor's own plan: the chests (position, rotated facing, loot table), the Heart
+     * chests, the ores and nothing else.
+     */
+    @GameTest(template = TEMPLATE, timeoutTicks = 3000)
+    public static void labPlacementFollowsThePlanInEveryRotation(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         StructureTemplate lab = lab(helper);
+        LabSpotsProcessor proc = spots(helper);
         StructureProcessorList list = level.registryAccess().registryOrThrow(Registries.PROCESSOR_LIST)
             .getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST, LAB_PROCESSORS));
-        Rotation[] rotations = Rotation.values();
         int run = 0;
         int totalChests = 0;
-        int twoChestRuns = 0;
-        for (Rotation rotation : rotations) {
-            for (int k = 0; k < 3; k++) {
+        int totalHearts = 0;
+        for (Rotation rotation : Rotation.values()) {
+            for (int k = 0; k < 6; k++) {
                 BlockPos origin = new BlockPos(40000 + 120 * run, 0, 40000 + 120 * k);
                 run++;
                 StructurePlaceSettings probe = new StructurePlaceSettings().setRotation(rotation);
                 BoundingBox box = lab.getBoundingBox(probe, origin);
-                // chunk by chunk, like world generation
-                for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
+                for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) { // chunk by chunk, like world generation
                     for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
                         ChunkPos chunk = new ChunkPos(cx, cz);
                         BoundingBox part = new BoundingBox(chunk.getMinBlockX(), box.minY(), chunk.getMinBlockZ(),
@@ -258,45 +236,76 @@ public final class LabChestGameTests {
                         lab.placeInWorld(level, origin, origin, settings, RandomSource.create(cx * 31L + cz), 2);
                     }
                 }
-                List<BlockPos> chests = new ArrayList<>();
-                BlockPos.betweenClosedStream(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())
-                    .forEach(p -> {
-                        if (level.getBlockState(p).is(Blocks.CHEST)) {
-                            chests.add(p.immutable());
-                        }
-                    });
                 String where = rotation + " at " + origin;
-                check(helper, chests.size() == 1 || chests.size() == 2, where + ": " + chests.size() + " chests");
-                totalChests += chests.size();
-                if (chests.size() == 2) {
-                    twoChestRuns++;
+                LabSpotsProcessor.Plan plan = proc.plan(origin);
+                StructurePlaceSettings rot = new StructurePlaceSettings().setRotation(rotation);
+                Map<BlockPos, String> expected = new HashMap<>();   // world position -> facing + loot table
+                int hearts = 0;
+                for (LabSpotPicker.Chest c : plan.chests()) {
+                    LabSpotsProcessor.Spot s = proc.spots().get(c.spot());
+                    BlockPos world = origin.offset(StructureTemplate.calculateRelativePosition(rot, s.pos()));
+                    expected.put(world, rotation.rotate(s.facing()) + " " + (c.heart() ? proc.heartLootTable() : proc.lootTable()));
+                    hearts += c.heart() ? 1 : 0;
                 }
-                for (BlockPos p : chests) {
+                check(helper, plan.chests().size() >= 7 && plan.chests().size() <= 25, where + ": planned " + plan.chests().size() + " chests");
+                check(helper, hearts == 1 || hearts == 2, where + ": planned " + hearts + " Heart chests");
+                Map<BlockPos, String> found = new HashMap<>();
+                int ores = 0;
+                for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                     BlockState st = level.getBlockState(p);
-                    Direction f = st.getValue(ChestBlock.FACING);
-                    check(helper, st.getValue(ChestBlock.TYPE) == net.minecraft.world.level.block.state.properties.ChestType.SINGLE,
-                        where + ": chest at " + p + " merged into a double chest");
-                    check(helper, level.getBlockState(p.relative(f.getOpposite())).isSolidRender(EmptyBlockGetter.INSTANCE, BlockPos.ZERO),
-                        where + ": no solid wall behind chest " + p + " facing " + f);
-                    check(helper, level.getBlockState(p.relative(f)).isAir() && level.getBlockState(p.above()).isAir()
-                        && level.getBlockState(p.relative(f).above()).isAir(), where + ": chest " + p + " is blocked in front/above");
-                    BlockEntity be = level.getBlockEntity(p);
-                    check(helper, be instanceof ChestBlockEntity, where + ": no chest block entity at " + p);
-                    ChestBlockEntity chest = (ChestBlockEntity) be;
-                    check(helper, chest.getLootTable() != null && chest.getLootTable().location().equals(LAB_HEART_LOOT),
-                        where + ": chest " + p + " has loot table " + chest.getLootTable());
-                    chest.unpackLootTable(null);
-                    int hearts = 0;
-                    for (int i = 0; i < chest.getContainerSize(); i++) {
-                        if (chest.getItem(i).is(ModItems.BEATING_HEART.get())) {
-                            hearts += chest.getItem(i).getCount();
-                        }
+                    if (st.is(Blocks.CHEST)) {
+                        BlockEntity be = level.getBlockEntity(p);
+                        check(helper, be instanceof ChestBlockEntity, where + ": no chest block entity at " + p);
+                        found.put(p.immutable(), st.getValue(ChestBlock.FACING) + " " + ((ChestBlockEntity) be).getLootTable().location());
                     }
-                    check(helper, hearts == 1, where + ": chest " + p + " holds " + hearts + " hearts");
+                    check(helper, !st.is(Blocks.DIAMOND_BLOCK) && !st.is(Blocks.IRON_BLOCK), where + ": a placeholder or iron block is left at " + p);
+                    if (st.is(Blocks.IRON_ORE) || st.is(Blocks.GOLD_ORE) || st.is(Blocks.DIAMOND_ORE)) {
+                        ores++;
+                    }
                 }
+                check(helper, found.equals(expected), where + ": chests in the world differ from the plan: expected " + expected.size()
+                    + " found " + found.size() + (found.size() < 40 ? " " + found + " vs " + expected : ""));
+                for (int m = 0; m < proc.oreMarkers().size(); m++) {
+                    BlockPos world = origin.offset(StructureTemplate.calculateRelativePosition(rot, proc.oreMarkers().get(m)));
+                    check(helper, level.getBlockState(world).is(plan.ores().get(m)), where + ": ore marker " + m + " at " + world + " is "
+                        + level.getBlockState(world) + ", planned " + plan.ores().get(m));
+                }
+                check(helper, ores >= proc.oreMarkers().size(), where + ": only " + ores + " ores");
+                totalChests += found.size();
+                totalHearts += hearts;
             }
         }
-        LOG.info("[LABCHEST] {} placements (4 rotations x 3, chunk by chunk): {} chests, {} placements with 2 chests", run, totalChests, twoChestRuns);
+        LOG.info("[LABSPOTS] {} placements (4 rotations, chunk by chunk): {} chests, {} Heart chests", run, totalChests, totalHearts);
+        helper.succeed();
+    }
+
+    /** The plan over thousands of positions: every count from 7 to 25, every spot used, the Heart split and the ore shares. */
+    @GameTest(template = TEMPLATE)
+    public static void labPlansHaveTheWantedDistribution(GameTestHelper helper) {
+        LabSpotsProcessor proc = spots(helper);
+        int labs = 4000;
+        Map<Integer, Integer> counts = new TreeMap<>();
+        Set<Integer> used = new HashSet<>();
+        int oneHeart = 0;
+        Map<net.minecraft.world.level.block.Block, Integer> ores = new HashMap<>();
+        for (int i = 0; i < labs; i++) {
+            LabSpotsProcessor.Plan plan = proc.plan(new BlockPos(i * 977, 64, i * 1531 - 5000));
+            counts.merge(plan.chests().size(), 1, Integer::sum);
+            plan.chests().forEach(c -> used.add(c.spot()));
+            oneHeart += plan.chests().stream().filter(LabSpotPicker.Chest::heart).count() == 1 ? 1 : 0;
+            plan.ores().forEach(b -> ores.merge(b, 1, Integer::sum));
+        }
+        check(helper, counts.keySet().equals(Set.copyOf(java.util.stream.IntStream.rangeClosed(7, 25).boxed().toList())),
+            "chest counts seen: " + counts.keySet());
+        check(helper, used.size() == proc.spots().size(), "only " + used.size() + " of " + proc.spots().size() + " chest spots were ever used");
+        check(helper, Math.abs(oneHeart / (double) labs - 0.5) < 0.05, "labs with 1 Heart chest: " + oneHeart + " of " + labs);
+        double total = ores.values().stream().mapToInt(Integer::intValue).sum();
+        double iron = ores.getOrDefault(Blocks.IRON_ORE, 0) / total;
+        double gold = ores.getOrDefault(Blocks.GOLD_ORE, 0) / total;
+        double diamond = ores.getOrDefault(Blocks.DIAMOND_ORE, 0) / total;
+        LOG.info("[LABSPOTS] {} labs: ore shares iron {} gold {} diamond {}; labs with 1 Heart chest {}; chest counts {}", labs, iron, gold, diamond, oneHeart, counts);
+        check(helper, Math.abs(iron - 100 / 175.0) < 0.02 && Math.abs(gold - 50 / 175.0) < 0.02 && Math.abs(diamond - 25 / 175.0) < 0.02,
+            "ore shares " + iron + " / " + gold + " / " + diamond + ", wanted 0.571 / 0.286 / 0.143");
         helper.succeed();
     }
 }

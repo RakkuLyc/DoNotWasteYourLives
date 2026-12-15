@@ -95,6 +95,8 @@ neoForge {
             systemProperty 'dnwyl.play.lab', 'true'
             // -PlabNbt=/path/to/abandoned_lab.nbt places that file instead of the mod's own template
             systemProperty 'dnwyl.play.lab.nbt', project.findProperty('labNbt') ?: ''
+            // -PlabReal=true generates the real laboratory (chests, ores) on natural terrain instead of the bare template
+            systemProperty 'dnwyl.play.lab.real', project.findProperty('labReal') ?: 'false'
         }
         gameTestServer {
             type = 'gameTestServer'

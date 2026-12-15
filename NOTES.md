@@ -687,3 +687,19 @@ Structures page was dropped at the author's request (never committed).
 - Real client (`runSmokeWorldgenClient`, DONE, no loot error in the log): natural labs with 1-2 chests, every chest `hearts=1` and 2-17 other items (counts of items, not stacks); the contents were read from the block entities, nobody opened the chest screen.
   Not looked at: the item names inside a chest in the GUI, potion tooltips, the lab in other biomes.
 - Docs: `CLAUDE.md` (loot spec, 47 server tests) and `README.md` (one sentence) updated.
+
+## 2026-12-15 — Lab redesign, step 4: predefined chest spots and ores (branch `cleanup/2026-12`)
+
+- What: the lab no longer searches for chest spots. New processor `donotwasteyourlives:lab_spots` (`worldgen/LabSpotsProcessor`, pure draw in `worldgen/LabSpotPicker`) replaces `lab_chests` in the list `abandoned_lab_chests`
+  (the bunker keeps `lab_chests`/`LabChestPicker`; their bytecode hashes, `BunkerGameTests` and `underground_bunker_chests.json` are unchanged, checked with javap). The 61 chest spots, the 10 ore markers and the ore weights are data in the processor's JSON
+  (generated from the author's world, then `lab-redesign/spots.json` was deleted). The new template (`structure/abandoned_lab.nbt`, extracted from the author's world in step 1) is now the active one.
+- Rules (author decisions, 2026-12-15): 7 to 25 chests per lab on different spots; 1 or 2 of them (50/50) hold the Heart; every marker becomes an ore, iron 100 / gold 50 / diamond 25. Decision of mine, to confirm: the ores are plain `iron_ore`, `gold_ore`, `diamond_ore`, not the deepslate variants
+  (the basement is inside the template, not in deepslate).
+- Tests: `LabSpotPickerTest` (JUnit, 4 new: counts 7..25 all occur, spots distinct, hearts 1-2, split ~50/50, weights). `LabChestGameTests` rewritten: `labSpotDataMatchesTheTemplate` (61 spots and 10 markers inside the template, none listed twice, no spot inside a solid block, none with a solid
+  block above: 0 of 61 are blocked; 6 have a solid block in front, logged, not an error), `labPlacementFollowsThePlanInEveryRotation` (24 placements, 4 rotations, chunk by chunk: chests, rotated facing, loot table, Hearts, ores equal the plan; no diamond or iron block left; 372 chests, 37 Heart chests),
+  `labPlansHaveTheWantedDistribution` (4000 labs: all counts 7..25, all 61 spots used, 2055 labs with 1 Heart, ore shares 56.9 / 28.6 / 14.5%). Result: 61 JUnit, 48 GameTests pass; jar 223,218 bytes.
+- Real client (2026-12-15): `runSmokeWorldgenClient` DONE: 5 natural labs, e.g. 8 chests/2 Hearts, 16/1, 22/1, 7/1; no diamond or iron block left in any lab, ocean and mountain included. `runSmokeStructureClient` DONE: the bare template has 0 chests and 0 barrels; the containers left are 1 blast furnace, 6 brewing stands,
+  1 furnace and 3 smokers (as before). I looked at the exterior picture of the new template in a taiga. Not run, on purpose (the change does not touch them): Bunker, Relocation and BiomeLot smokes (the biome palettes are covered by the GameTest). The BiomeLot and Bunker runs of the queue had already finished with DONE before I stopped it; Relocation was stopped.
+- New dev option: `./gradlew runPlayLabClient -PlabReal=true` generates the real lab (`/place structure`: chests and ores) on natural terrain, to look at it in the client.
+- Not verified: the chests and ores seen by eye in a real lab (offer to the user), the item names inside a chest in the GUI.
+- Pending: the 32 vines that grew in the author's world are not in the template; Totem of Undying is not in the loot.

@@ -224,6 +224,24 @@ public final class ClientWorldgenSmokeTest {
             }
         }
         LOG.info(TAG + "{}: {} chests in the box", label, found.size());
+        int heartChests = 0;
+        for (BlockPos c : found) {
+            if (level.getBlockEntity(c) instanceof ChestBlockEntity chest) {
+                for (int i = 0; i < chest.getContainerSize(); i++) {
+                    if (chest.getItem(i).is(ModItems.BEATING_HEART.get())) {
+                        heartChests++;
+                        break;
+                    }
+                }
+            }
+        }
+        // the ores of the markers are checked exactly by the GameTests (the box also holds the natural ores of the surrounding stone)
+        int leftovers = 0;
+        for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            net.minecraft.world.level.block.state.BlockState st = level.getBlockState(p);
+            leftovers += st.is(net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.IRON_BLOCK) ? 1 : 0;
+        }
+        LOG.info(TAG + "{}: SUMMARY chests={} heartChests={} placeholdersOrIronBlocksLeft={}", label, found.size(), heartChests, leftovers);
         return found;
     }
 

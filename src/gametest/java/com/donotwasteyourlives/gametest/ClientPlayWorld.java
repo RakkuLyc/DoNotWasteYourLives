@@ -39,11 +39,13 @@ import org.slf4j.Logger;
  * (no chests: the template has none) is placed in front of the player, so chests can be placed by hand.
  * With -Ddnwyl.play.lab.nbt=PATH the template is read from that file instead of the mod's own (to look at a candidate
  * template without replacing the active one); it is placed like the real generation does (flags 18).
+ * With -Ddnwyl.play.lab.real=true the laboratory is generated for real with /place structure (processors, chests, ores), on the natural terrain.
  */
 @EventBusSubscriber(modid = DoNotWasteYourLives.MOD_ID, value = Dist.CLIENT)
 public final class ClientPlayWorld {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean LAB = Boolean.getBoolean("dnwyl.play.lab");
+    private static final boolean LAB_REAL = Boolean.getBoolean("dnwyl.play.lab.real");
     private static final String LAB_NBT = System.getProperty("dnwyl.play.lab.nbt", "");
     private static final boolean ENABLED = Boolean.getBoolean("dnwyl.play") || LAB;
     /** Size of the laboratory file (x, z) and its ground layer. */
@@ -82,6 +84,16 @@ public final class ClientPlayWorld {
         int base = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz) - 1; // ground block
         BlockPos origin = new BlockPos(px, base - GY, pz);
         int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        if (LAB_REAL) {
+            cmd(p, String.format(Locale.ROOT, "place structure %s:abandoned_lab %d %d %d", DoNotWasteYourLives.MOD_ID, px, base, pz));
+            cmd(p, "gamerule doDaylightCycle false");
+            cmd(p, "gamerule doMobSpawning false");
+            cmd(p, "time set day");
+            cmd(p, "weather clear");
+            cmd(p, String.format(Locale.ROOT, "tp @s %d %d %d 0 20", px + 20, base + 12, pz - 6));
+            LOG.info("[PLAY-LAB] real structure generated at {} {} {} (random rotation; fly around, the player was put 12 blocks above the ground)", px, base, pz);
+            return;
+        }
         BlockState stone = Blocks.STONE.defaultBlockState();
         BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
