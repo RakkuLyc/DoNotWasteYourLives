@@ -52,6 +52,12 @@ neoForge {
             gameDirectory = file('run/smoke')
             systemProperty 'dnwyl.smoke.bunker', 'true'
         }
+        // Worst case of a lab 5 chunks from a bunker (what a 4-chunk exclusion zone allows): places both with the game's own generation, measures the overlap, screenshots. Development only.
+        smokeOverlapClient {
+            client()
+            gameDirectory = file('run/smoke')
+            systemProperty 'dnwyl.smoke.overlap', 'true'
+        }
         // J key, dragging and the positions of the lives counter, with screenshots. Development only.
         smokeHudClient {
             client()
