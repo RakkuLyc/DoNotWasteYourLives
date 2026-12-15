@@ -130,8 +130,8 @@ public final class SpreadGameTests {
                         ChunkPos c = bunker.getPotentialStructureChunk(seed, rx * 60, rz * 60);
                         total++;
                         boolean hit = false;
-                        for (int dx = -4; dx <= 4 && !hit; dx++) {
-                            for (int dz = -4; dz <= 4 && !hit; dz++) {
+                        for (int dx = -EXCL; dx <= EXCL && !hit; dx++) {
+                            for (int dz = -EXCL; dz <= EXCL && !hit; dz++) {
                                 ChunkPos l = lab.getPotentialStructureChunk(seed, c.x + dx, c.z + dz);
                                 hit = l.x == c.x + dx && l.z == c.z + dz;
                             }
@@ -229,8 +229,8 @@ public final class SpreadGameTests {
                             ChunkPos c = lab.getPotentialStructureChunk(seed, rx * ls, rz * ls);
                             total++;
                             boolean hit = false;
-                            for (int dx = -4; dx <= 4 && !hit; dx++) {
-                                for (int dz = -4; dz <= 4 && !hit; dz++) {
+                            for (int dx = -EXCL; dx <= EXCL && !hit; dx++) {
+                                for (int dz = -EXCL; dz <= EXCL && !hit; dz++) {
                                     ChunkPos b = bunker.getPotentialStructureChunk(seed, c.x + dx, c.z + dz);
                                     hit = b.x == c.x + dx && b.z == c.z + dz;
                                 }

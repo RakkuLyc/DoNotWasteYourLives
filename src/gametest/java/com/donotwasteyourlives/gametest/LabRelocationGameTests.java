@@ -32,7 +32,7 @@ public final class LabRelocationGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 2400)
     public static void measureLabRelocation(GameTestHelper helper) {
-        int[][] pairs = {{640, 960}, {500, 960}, {500, 500}, {256, 256}, {640, 128}, {128, 960}, {128, 128}, {16000, 960}, {960, 640}};
+        int[][] pairs = {{640, 960}, {500, 960}, {500, 500}, {256, 256}, {640, 128}, {128, 960}, {128, 128}, {16000, 960}, {960, 640}, {320, 480}, {1280, 1920}, {640, 192}, {640, 256}, {640, 384}};
         long[] seeds = {1L, 123456789L, -987654321L};
         StringBuilder out = new StringBuilder("[RELOCATE] lab/bunker: spots, lost now -> lost with relocation, mean/max shift (blocks), min lab-lab gap vs separation (chunks), min lab-bunker distance (chunks):");
         for (int[] pair : pairs) {
