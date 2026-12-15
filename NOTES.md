@@ -642,3 +642,23 @@ Structures page was dropped at the author's request (never committed).
   Decision: NOT optimised. A lab is generated once per about 640x640 blocks, so ~16 ms once is invisible, and caching would change executable code of two of the 8 protected worldgen classes (it would need the golden snapshot and a re-proof of identical output) for no gain a player can feel.
 - Correction (2026-12-15): commit 2 added 2 unit tests (`ConfigValues.roundPercent`, `percentToFraction`) but `CLAUDE.md` still said 55 tests and the commits said "CLAUDE.md not changed". `CLAUDE.md` now says 57
   and names the two helpers in its test list (rule 7 should have made this part of commit 2). `README.md` needs nothing: no behaviour, number, item, command or option changed in the whole cleanup.
+
+## 2026-12-15 — Lab redesign, step 1: new `.nbt` and spot list extracted from the author's test world (branch `cleanup/2026-12`)
+
+- Decisions of the author (2026-12-15): the lab chests will no longer come from a search over every floor spot (`LabChestPicker`) but from PREDEFINED spots; each lab draws **7 to 25** of them (the earlier "2 to 3" was dropped);
+  the Heart rule stays "1 or 2 Hearts in total per lab" (how they are split among up to 25 chests: to be confirmed). Ore markers: iron, gold and diamond ore with weights **100 / 50 / 25** (each level half of the last: 57.1% / 28.6% / 14.3% per marker);
+  every marker is assumed to always become an ore (to be confirmed). The leftover iron blocks of the old template are to go (the author broke them).
+- How: `./gradlew runPlayLabClient` (new, development only) opened a creative world with the bare lab (origin 2 58 10, rotation none); the author placed chests and diamond blocks by hand and changed doors, buttons, pressure plates and
+  other blocks. The saved world (`run/play/saves/lab-chests1797356287025`, backup `~/backups/lab-chests-2026-12-15`) was read from its region files (`.mca`) with a small NBT reader/editor written for this (scratch, not in the repo).
+  The 8 iron blocks that were left were removed from that world with the game closed (only those 8 cells changed; checked by reading back and against the backup).
+- World found: 61 chests (all single, all empty; file y 2: 13, 5: 7, 8: 20, 9: 1, 10: 12, 11: 8; facing north 22, west 15, east 13, south 11) and 10 diamond blocks (file z=17, x 15-20, y 2-3).
+  The old code only considers floors y=2 and y=8, so 28 of the 61 spots are on floors it never used.
+- `lab-redesign/abandoned_lab.nbt` (NOT yet the active template; the old one stays in `src/main/resources` until the new processor exists, so the tests and the jar do not change) and `lab-redesign/spots.json` (61 chests with file position and facing, 10 ore markers).
+  The new file records the same 28,238 cells as the old one (air and `cave_air` included; no block entities, like the old one), DataVersion 3955, size 42x23x36, palette 193 entries.
+  Rules used for each cell: the author's changes are kept as saved (doors with their open/closed state, buttons, pressure plates, panes, walls, lanterns, concrete, copper, smooth stone, hay; 87 cells differ from the old file);
+  the 61 chest cells and the 10 ore cells go back to the old block (vine, moss carpet, air, cave_air), or to air/`cave_air` where the old block was an iron block (6 cells); noise made by the game in the test world was undone:
+  27 `grass_block` that became dirt under blocks, 7 `cave_air` that became `air`, 3 vines that got `up=true` and 32 NEW vines (growth; 25 of the 32 touch an old vine). If the vines were deliberate, re-extract with `--keep-new-vines`.
+- Result: `iron_block` 28 -> 0, `chest` 0, `diamond_block` 0 in the new file; iron doors 34 -> 36, pressure plates 0 -> 5, buttons 0 -> 7. Door halves are consistent (every lower half has its upper half with the same facing/hinge/open).
+- Tests (2026-12-15): the new file was read back and equals the rule result cell by cell; a throw-away GameTest (deleted) loaded it with the game's own `StructureTemplate.load`, placed it and compared all 28,238 cells with the expected block states: 0 mismatches.
+  Not tested: the new template in a real client (nobody looked at it), a natural world, and the processor itself (does not exist yet).
+- Pending: the new processor (draw 7-25 of the 61, Hearts split, ore weights), replacing the active template, the GameTests that assume the old rules (`LabChestGameTests`, `StructureGameTests`: the old iron-block/`chest` assumptions), CLAUDE.md/README for the new behaviour.
