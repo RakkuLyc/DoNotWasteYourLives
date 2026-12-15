@@ -88,6 +88,12 @@ neoForge {
             gameDirectory = file('run/play')
             systemProperty 'dnwyl.play', 'true'
         }
+        // Creative world with the BARE laboratory in front of the player (no chests), to place chests by hand. Development only.
+        playLabClient {
+            client()
+            gameDirectory = file('run/play')
+            systemProperty 'dnwyl.play.lab', 'true'
+        }
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
