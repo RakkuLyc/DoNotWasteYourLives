@@ -29,6 +29,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class SpreadGameTests {
     private static final String TEMPLATE = "empty";
+    private static final int EXCL = com.donotwasteyourlives.worldgen.RaritySimulator.EXCLUSION_CHUNKS;
     private static final int LAB_SALT = 1884520731;
     private static final int BUNKER_SALT = 1597730843;
 
@@ -79,7 +80,7 @@ public final class SpreadGameTests {
     }
 
     /**
-     * Bunkers are never blocked by labs; a lab never starts within 4 chunks of a bunker spot: its spot moves away (LabRelocation) and the moved
+     * Bunkers are never blocked by labs; a lab never starts within EXCLUSION_CHUNKS chunks of a bunker spot: its spot moves away (LabRelocation) and the moved
      * spot is accepted by the game (isStructureChunk with the real generator state).
      */
     @GameTest(template = TEMPLATE)
@@ -113,12 +114,12 @@ public final class SpreadGameTests {
         helper.succeed();
     }
 
-    /** Only measures and records (does not fail): what fraction of the bunker candidates falls 4 chunks or less from a laboratory candidate, for each laboratory size. */
+    /** Only measures and records (does not fail): what fraction of the bunker candidates falls EXCLUSION_CHUNKS chunks or less from a laboratory candidate, for each laboratory size. */
     @GameTest(template = TEMPLATE)
     public static void measureBunkerSuppressionByLabSpacing(GameTestHelper helper) {
         RandomSpreadStructurePlacement bunker = new RandomSpreadStructurePlacement(60, 24, RandomSpreadType.LINEAR, BUNKER_SALT);
         int[] labBlocks = {640, 500, 400, 300, 256, 200, 128};
-        StringBuilder out = new StringBuilder("[SPREAD-MEASURE] bunker 960 blocks, exclusion 4 chunks, blocked share by lab square:");
+        StringBuilder out = new StringBuilder("[SPREAD-MEASURE] bunker 960 blocks, exclusion " + com.donotwasteyourlives.worldgen.RaritySimulator.EXCLUSION_CHUNKS + " chunks, blocked share by lab square:");
         for (int blocks : labBlocks) {
             int spacing = SpreadMath.spacingChunks(blocks);
             RandomSpreadStructurePlacement lab = new RandomSpreadStructurePlacement(spacing, SpreadMath.separationChunks(spacing), RandomSpreadType.LINEAR, LAB_SALT);
@@ -178,8 +179,8 @@ public final class SpreadGameTests {
                         RandomSpreadStructurePlacement lab = new RandomSpreadStructurePlacement(spacing, SpreadMath.separationChunks(spacing), RandomSpreadType.LINEAR, LAB_SALT);
                         total[i]++;
                         boolean any = false, anyValid = false;
-                        for (int dx = -4; dx <= 4; dx++) {
-                            for (int dz = -4; dz <= 4; dz++) {
+                        for (int dx = -EXCL; dx <= EXCL; dx++) {
+                            for (int dz = -EXCL; dz <= EXCL; dz++) {
                                 ChunkPos l = lab.getPotentialStructureChunk(seed, c.x + dx, c.z + dz);
                                 if (l.x == c.x + dx && l.z == c.z + dz) {
                                     any = true;
@@ -207,7 +208,7 @@ public final class SpreadGameTests {
         helper.succeed();
     }
 
-    /** Measures alternative C: with the priority inverted, what fraction of the LABORATORY points falls 4 chunks or less from a bunker point. */
+    /** Measures alternative C: with the priority inverted, what fraction of the LABORATORY points falls EXCLUSION_CHUNKS chunks or less from a bunker point. */
     @GameTest(template = TEMPLATE)
     public static void measureAlternativeCLabsLostNearBunkers(GameTestHelper helper) {
         int[] labBlocks = {640, 500, 400, 300, 256, 200, 128};

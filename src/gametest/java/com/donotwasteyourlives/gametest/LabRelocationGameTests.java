@@ -94,7 +94,7 @@ public final class LabRelocationGameTests {
                 }
             }
             check(helper, minGap == Integer.MAX_VALUE || minGap > lab.separation(), "two labs closer than the separation for " + pair[0] + "/" + pair[1]);
-            check(helper, minBunker == Integer.MAX_VALUE || minBunker > RaritySimulator.EXCLUSION_CHUNKS, "a lab within 4 chunks of a bunker for " + pair[0] + "/" + pair[1]);
+            check(helper, minBunker == Integer.MAX_VALUE || minBunker > RaritySimulator.EXCLUSION_CHUNKS, "a lab within " + RaritySimulator.EXCLUSION_CHUNKS + " chunks of a bunker for " + pair[0] + "/" + pair[1]);
             if (pair[0] == 640 && pair[1] == 960) {
                 check(helper, lostAfter == 0, "labs still lost with the default spacings: " + lostAfter);
             }

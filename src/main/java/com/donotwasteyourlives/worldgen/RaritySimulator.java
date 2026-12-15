@@ -15,7 +15,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadType;
 public final class RaritySimulator {
     public static final int LAB_SALT = 1884520731;
     public static final int BUNKER_SALT = 1597730843;
-    public static final int EXCLUSION_CHUNKS = 4;
+    public static final int EXCLUSION_CHUNKS = 6;
 
     private RaritySimulator() {}
 

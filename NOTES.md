@@ -732,3 +732,17 @@ Delivered by the structure-kit session in `../Pendente` (`underground_bunker.nbt
   diamond 4, enchanted book 4, ender pearl 3, netherite scrap 2, netherite ingot 1, totem of undying 1 (total 238), plus a separate 2% per chest roll of an enchanted golden apple. Per bunker (4-15 chests, mean 9.5): diamond / book / golden apple 37%, pearl 30%, scrap 21%,
   netherite ingot 11%, totem 11%, enchanted golden apple ~17%. Design note: a totem cancels a death and the mod then charges no life, so it acts as an extra life.
 - Pending: step C (relocation). HYPOTHESIS, not measured: the rule of 4 chunks between a lab and a bunker spot was derived with a bunker reaching ~39 blocks; the v2 box is 32x44 plus pad 2 and blend 12, so it can reach about 58 blocks from the corner; lab 41 + bunker 58 is more than the 80 blocks of 5 chunks, so a lab and a bunker can overlap now.
+
+## 2026-12-15 — Bunker v2, step C: lab/bunker exclusion zone 4 -> 6 chunks (author asked for C before B)
+- Problem (confirmed by a test, not only by estimate): GameTest `exclusionZoneCoversTheRealReachOfLabAndBunker` (new, in `BunkerGameTests`) reads the two template files and the bunker's pad values:
+  lab reach 41 blocks, bunker reach 57 (43 + pad margin 2 + blend 12). With the old 4 chunks the guaranteed corner gap is 80 < 98: the test FAILED ("OVERLAP POSSIBLE"). With 6 chunks the gap is 112 > 98: it passes.
+  The test fails again if a template or the pad grows, so the rule cannot go stale silently. `AdaptedJigsawStructure` got two getters (`padMargin()`, `blend()`) for it.
+- Changed: `RaritySimulator.EXCLUSION_CHUNKS` 4 -> 6 and `chunk_count` in `structure_set/abandoned_lab.json` 4 -> 6 (a unit test keeps them equal); the tests that had a hardcoded 4 now use the constant
+  (`RaritySimulatorGameTests`, `SpreadGameTests`, `LabRelocationGameTests`, `ClientRelocationSmokeTest` - the last one crashed with a NullPointerException on the first run because of the old 4 and was fixed); texts in `LivesConfig` comments, README, CLAUDE.md.
+- Results: `./gradlew test runGameTestServer` all pass, 50/50 GameTests. Labs lost (lab/bunker blocks, 3 seeds): 640/960 0% (before relocation 4.5%), 500/960 0%, 500/500 0%, 960/640 0%, 16000/960 0%, **256/256 15.75%** (was 0%), **128/960 2.26%** (was 0.63%),
+  **640/128 100%** (was 0.33%), 128/128 100% (as before). Shift at 640/960: mean 47, max 176 blocks (before 35/112). Cost 175 ns per call (before 140). The bunker is never moved or dropped.
+- Real client `runSmokeRelocationClient` (seed 20261215, 8 moved lab spots): lab and bunker both generated in 5 cases, **0 overlaps**, box gaps of 56 to 97 blocks (66, 97, 97, 56, 97); `/locate` returned the moved lab in 6 cases;
+  in the other 3 the lab or bunker was in an ocean and did not generate (expected). The top-down pictures are not useful (trees hide the buildings), the numbers are the evidence.
+- Side effect for the author to decide: a bunker square of 128 blocks now leaves no free chunk for a lab with a 640 square (100% lost), and 256/256 loses ~16% of the labs. Options: accept (default settings are unaffected), or shrink the bunker's reach
+  (e.g. a smaller `blend`), which changes the terrain around it. Not done.
+- Not fixed, out of scope (HYPOTHESIS, not measured): two bunkers (or two labs) can overlap each other when their square is very small (the minimum gap is 40% of the square: at 128 it is 3 chunks = 48 blocks, below the 57-block reach); the defaults are far from that.

@@ -47,9 +47,9 @@ roughly once per 960x960 blocks by default (config `bunkerSpacingBlocks`), and t
 
 ## Labs and bunkers
 
-A laboratory and a bunker never overlap. When a lab would start too close to a bunker (within 4 chunks), the lab is moved a little (usually 16 to 64 blocks)
-to a free spot of its own area instead of being lost, and `/locate` finds it there. Only with both rarity values at the very minimum (128 / 128) is there no room
-left, and then no lab generates.
+A laboratory and a bunker never overlap. When a lab would start too close to a bunker (within 6 chunks), the lab is moved a little (usually 30 to 60 blocks)
+to a free spot of its own area instead of being lost, and `/locate` finds it there. With very frequent bunkers (a bunker square of 128 blocks) or both squares small (256 / 256 loses about 16% of the labs) there is not always room,
+and then that lab does not generate.
 
 ## Settings screen
 

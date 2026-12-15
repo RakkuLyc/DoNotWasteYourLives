@@ -275,6 +275,40 @@ public final class BunkerGameTests {
         helper.succeed();
     }
 
+    /**
+     * The lab's exclusion zone (RaritySimulator.EXCLUSION_CHUNKS) must keep the REAL buildings apart. Each building is placed at the corner of its start chunk and rotated around
+     * that corner (JigsawPlacement), so its box reaches up to its biggest horizontal side from the corner (the bunker also has the terrain pad: margin + blend). Two structures whose
+     * start chunks are more than EXCLUSION_CHUNKS apart have corners at least (EXCLUSION_CHUNKS + 1) * 16 blocks apart; that must be more than the two reaches added up.
+     * The numbers come from the template files and the structure JSON, so a bigger template makes this test fail instead of silently allowing overlaps.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void exclusionZoneCoversTheRealReachOfLabAndBunker(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StructureTemplate lab = level.getStructureManager().get(ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "abandoned_lab")).orElseThrow();
+        int labReach = reach(lab);
+        var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+            .get(ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "underground_bunker"));
+        check(helper, structure instanceof com.donotwasteyourlives.worldgen.AdaptedJigsawStructure, "bunker structure is " + structure);
+        var adapted = (com.donotwasteyourlives.worldgen.AdaptedJigsawStructure) structure;
+        int bunkerReach = reach(bunker(helper)) + adapted.padMargin() + adapted.blend();
+        int gap = (com.donotwasteyourlives.worldgen.RaritySimulator.EXCLUSION_CHUNKS + 1) * 16;
+        LOG.info("[BUNKER] lab reach {} blocks, bunker reach {} (box + pad {} + blend {}), smallest corner gap the zone guarantees {}: {}",
+            labReach, bunkerReach, adapted.padMargin(), adapted.blend(), gap, gap > labReach + bunkerReach ? "OK" : "OVERLAP POSSIBLE");
+        check(helper, gap > labReach + bunkerReach, "a lab and a bunker whose start chunks are just outside the exclusion zone can overlap: corner gap " + gap
+            + " is not more than lab reach " + labReach + " + bunker reach " + bunkerReach);
+        helper.succeed();
+    }
+
+    /** The farthest a template's box goes from the corner it is placed at, over the 4 rotations (blocks, to the last block). */
+    private static int reach(StructureTemplate t) {
+        int reach = 0;
+        for (Rotation rotation : Rotation.values()) {
+            BoundingBox box = t.getBoundingBox(new StructurePlaceSettings().setRotation(rotation), BlockPos.ZERO);
+            reach = Math.max(reach, Math.max(Math.max(Math.abs(box.minX()), Math.abs(box.maxX())), Math.max(Math.abs(box.minZ()), Math.abs(box.maxZ()))));
+        }
+        return reach;
+    }
+
     /** The final height is the natural terrain limited to "level ± distance to the pad": steps of 1 block, never a cliff. */
     @GameTest(template = TEMPLATE)
     public static void terrainPadTargetsAreSlopedAndExactInsideThePad(GameTestHelper helper) {

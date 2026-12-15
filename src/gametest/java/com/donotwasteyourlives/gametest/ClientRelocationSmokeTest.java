@@ -205,10 +205,11 @@ public final class ClientRelocationSmokeTest {
                 // the bunker spot that forced the move
                 ChunkPos b = null;
                 int bs = bunker.spacing();
-                for (int qx = Math.floorDiv(orig.x - 4, bs); qx <= Math.floorDiv(orig.x + 4, bs) && b == null; qx++) {
-                    for (int qz = Math.floorDiv(orig.z - 4, bs); qz <= Math.floorDiv(orig.z + 4, bs) && b == null; qz++) {
+                int e = RaritySimulator.EXCLUSION_CHUNKS;
+                for (int qx = Math.floorDiv(orig.x - e, bs); qx <= Math.floorDiv(orig.x + e, bs) && b == null; qx++) {
+                    for (int qz = Math.floorDiv(orig.z - e, bs); qz <= Math.floorDiv(orig.z + e, bs) && b == null; qz++) {
                         ChunkPos c = bunker.getPotentialStructureChunk(seed, qx * bs, qz * bs);
-                        if (Math.abs(c.x - orig.x) <= 4 && Math.abs(c.z - orig.z) <= 4) {
+                        if (Math.abs(c.x - orig.x) <= e && Math.abs(c.z - orig.z) <= e) {
                             b = c;
                         }
                     }

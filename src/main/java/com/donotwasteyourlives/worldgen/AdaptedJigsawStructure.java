@@ -39,6 +39,16 @@ public class AdaptedJigsawStructure extends Structure {
         this.groundLayer = groundLayer;
     }
 
+    /** Blocks of margin the terrain pad adds around the piece's box. */
+    public int padMargin() {
+        return padMargin;
+    }
+
+    /** Blocks over which the pad blends into the natural terrain. */
+    public int blend() {
+        return blend;
+    }
+
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         Optional<GenerationStub> inner = delegate.findValidGenerationPoint(context);

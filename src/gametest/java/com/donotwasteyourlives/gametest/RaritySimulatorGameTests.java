@@ -60,7 +60,7 @@ public final class RaritySimulatorGameTests {
                     int x = sim.droppedLabs()[i], z = sim.droppedLabs()[i + 1];
                     boolean inside = false;
                     for (int j = 0; j < sim.bunkers().length; j += 2) {
-                        inside |= Math.abs(sim.bunkers()[j] - x) <= 4 && Math.abs(sim.bunkers()[j + 1] - z) <= 4;
+                        inside |= Math.abs(sim.bunkers()[j] - x) <= RaritySimulator.EXCLUSION_CHUNKS && Math.abs(sim.bunkers()[j + 1] - z) <= RaritySimulator.EXCLUSION_CHUNKS;
                     }
                     edge += inside ? 0 : 1;
                 }
