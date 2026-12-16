@@ -195,8 +195,8 @@ public final class LabChestGameTests {
             BlockState cell = level.getBlockState(origin.offset(m));
             check(helper, !cell.isCollisionShapeFullBlock(level, origin.offset(m)), "ore marker " + m + " is inside a solid block: " + cell);
         }
-        check(helper, proc.spots().size() == 61 && proc.oreMarkers().size() == 10,
-            "expected 61 chest spots and 10 ore markers, found " + proc.spots().size() + " and " + proc.oreMarkers().size());
+        check(helper, proc.spots().size() == 61 && proc.oreMarkers().size() == 8,
+            "expected 61 chest spots and 8 ore markers, found " + proc.spots().size() + " and " + proc.oreMarkers().size());
         LOG.info("[LABSPOTS] chest spots with a solid block above (the chest cannot be opened): {} {}", blockedAbove.size(), blockedAbove);
         LOG.info("[LABSPOTS] chest spots with a solid block in front: {} {}", blockedFront.size(), blockedFront);
         check(helper, blockedAbove.isEmpty(), "chests that cannot be opened (solid block above): " + blockedAbove);
@@ -264,12 +264,21 @@ public final class LabChestGameTests {
                 }
                 check(helper, found.equals(expected), where + ": chests in the world differ from the plan: expected " + expected.size()
                     + " found " + found.size() + (found.size() < 40 ? " " + found + " vs " + expected : ""));
+                int plannedOres = 0;
                 for (int m = 0; m < proc.oreMarkers().size(); m++) {
                     BlockPos world = origin.offset(StructureTemplate.calculateRelativePosition(rot, proc.oreMarkers().get(m)));
-                    check(helper, level.getBlockState(world).is(plan.ores().get(m)), where + ": ore marker " + m + " at " + world + " is "
-                        + level.getBlockState(world) + ", planned " + plan.ores().get(m));
+                    java.util.Optional<net.minecraft.world.level.block.Block> planned = plan.ores().get(m);
+                    if (planned.isPresent()) {
+                        check(helper, level.getBlockState(world).is(planned.get()), where + ": ore marker " + m + " at " + world + " is "
+                            + level.getBlockState(world) + ", planned " + planned.get());
+                        plannedOres++;
+                    } else {
+                        check(helper, level.getBlockState(world).isAir(), where + ": ore marker " + m + " at " + world + " was not drawn but holds "
+                            + level.getBlockState(world));
+                    }
                 }
-                check(helper, ores == proc.oreMarkers().size(), where + ": " + ores + " ore blocks, expected " + proc.oreMarkers().size());
+                check(helper, plannedOres >= 4 && plannedOres <= 8, where + ": planned " + plannedOres + " ore blocks, wanted 4 to 8");
+                check(helper, ores == plannedOres, where + ": " + ores + " ore blocks in the world, planned " + plannedOres);
                 totalChests += found.size();
                 totalHearts += hearts;
             }
@@ -287,22 +296,37 @@ public final class LabChestGameTests {
         Set<Integer> used = new HashSet<>();
         int oneHeart = 0;
         Map<net.minecraft.world.level.block.Block, Integer> ores = new HashMap<>();
+        Map<Integer, Integer> oreCounts = new TreeMap<>();
         for (int i = 0; i < labs; i++) {
             LabSpotsProcessor.Plan plan = proc.plan(new BlockPos(i * 977, 64, i * 1531 - 5000));
             counts.merge(plan.chests().size(), 1, Integer::sum);
             plan.chests().forEach(c -> used.add(c.spot()));
             oneHeart += plan.chests().stream().filter(LabSpotPicker.Chest::heart).count() == 1 ? 1 : 0;
-            plan.ores().forEach(b -> ores.merge(b, 1, Integer::sum));
+            int drawn = 0;
+            for (int m = 0; m < plan.ores().size(); m++) {
+                if (plan.ores().get(m).isPresent()) {
+                    ores.merge(plan.ores().get(m).get(), 1, Integer::sum);
+                    drawn++;
+                    // a block needs a drawn block right under it (when the marker below exists)
+                    BlockPos at = proc.oreMarkers().get(m);
+                    int below = proc.oreMarkers().indexOf(at.below());
+                    check(helper, below < 0 || plan.ores().get(below).isPresent(), "an ore block floats at " + at);
+                } else if (proc.oreMarkers().get(m).getY() == 2) {
+                    check(helper, false, "a bottom-row marker " + proc.oreMarkers().get(m) + " was not drawn");
+                }
+            }
+            oreCounts.merge(drawn, 1, Integer::sum);
         }
         check(helper, counts.keySet().equals(Set.copyOf(java.util.stream.IntStream.rangeClosed(7, 25).boxed().toList())),
             "chest counts seen: " + counts.keySet());
+        check(helper, oreCounts.keySet().equals(Set.of(4, 5, 6, 7, 8)), "ore block counts seen: " + oreCounts);
         check(helper, used.size() == proc.spots().size(), "only " + used.size() + " of " + proc.spots().size() + " chest spots were ever used");
         check(helper, Math.abs(oneHeart / (double) labs - 0.5) < 0.05, "labs with 1 Heart chest: " + oneHeart + " of " + labs);
         double total = ores.values().stream().mapToInt(Integer::intValue).sum();
         double iron = ores.getOrDefault(Blocks.IRON_BLOCK, 0) / total;
         double gold = ores.getOrDefault(Blocks.GOLD_BLOCK, 0) / total;
         double diamond = ores.getOrDefault(Blocks.DIAMOND_BLOCK, 0) / total;
-        LOG.info("[LABSPOTS] {} labs: ore shares iron {} gold {} diamond {}; labs with 1 Heart chest {}; chest counts {}", labs, iron, gold, diamond, oneHeart, counts);
+        LOG.info("[LABSPOTS] {} labs: ore shares iron {} gold {} diamond {}; labs with 1 Heart chest {}; chest counts {}; ore block counts {}", labs, iron, gold, diamond, oneHeart, counts, oreCounts);
         check(helper, Math.abs(iron - 100 / 175.0) < 0.02 && Math.abs(gold - 50 / 175.0) < 0.02 && Math.abs(diamond - 25 / 175.0) < 0.02,
             "ore shares " + iron + " / " + gold + " / " + diamond + ", wanted 0.571 / 0.286 / 0.143");
         helper.succeed();

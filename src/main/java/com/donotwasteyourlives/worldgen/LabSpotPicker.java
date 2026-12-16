@@ -1,6 +1,7 @@
 package com.donotwasteyourlives.worldgen;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
@@ -44,6 +45,44 @@ public final class LabSpotPicker {
         }
         chests.sort(Comparator.comparingInt(Chest::spot));
         return chests;
+    }
+
+    /**
+     * The ore blocks of a stack of markers, filled from the bottom up. {@code y[i]} is the height of marker i and {@code below[i]} the index of the marker directly
+     * under it (or -1 when there is none). The number of blocks is uniform between {@code minCount} and {@code maxCount}; the lowest layer is filled first (all of it, when
+     * the count allows), then the next one up, and a marker is only drawn when the one under it was drawn, so no block floats. Inside a layer the drawn markers are random.
+     * Returns, for every marker, whether it gets an ore.
+     */
+    public static boolean[] pickStacked(int[] y, int[] below, int minCount, int maxCount, IntUnaryOperator draw) {
+        int n = y.length;
+        boolean[] chosen = new boolean[n];
+        if (n == 0) {
+            return chosen;
+        }
+        int max = Math.min(maxCount, n);
+        int min = Math.min(minCount, max);
+        int remaining = min + draw.applyAsInt(max - min + 1);
+        for (int height : Arrays.stream(y).distinct().sorted().toArray()) {
+            if (remaining == 0) {
+                break;
+            }
+            List<Integer> available = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                if (y[i] == height && (below[i] < 0 || chosen[below[i]])) {
+                    available.add(i);
+                }
+            }
+            int take = Math.min(remaining, available.size());
+            for (int k = 0; k < take; k++) { // partial shuffle: the first `take` places are `take` different markers
+                int j = k + draw.applyAsInt(available.size() - k);
+                int t = available.get(k);
+                available.set(k, available.get(j));
+                available.set(j, t);
+                chosen[available.get(k)] = true;
+            }
+            remaining -= take;
+        }
+        return chosen;
     }
 
     /** Index of the weighted choice: {@code weights[i]} out of their sum. */
