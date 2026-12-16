@@ -1,13 +1,19 @@
 package com.donotwasteyourlives.worldgen;
 
 import com.donotwasteyourlives.ModStructures;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -24,6 +30,11 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
   * This piece must come BEFORE the structure's piece: the cut would erase whatever was above the level.
  */
 public class TerrainPadPiece extends StructurePiece {
+    /** Vegetation or anything else left above the new surface (spilled in from a neighbouring chunk) is cleared up to this many blocks over it. */
+    private static final int CLEAR_ABOVE = 40;
+    /** When a tree trunk is removed, leaves, logs and vines left without a way down to the ground are cleared this far around it (a canopy reaches that far from its trunk). */
+    private static final int CANOPY_REACH = 8;
+
     private final int surface;
     private final BoundingBox pad;
 
@@ -80,6 +91,7 @@ public class TerrainPadPiece extends StructurePiece {
         int z0 = Math.max(chunkBox.minZ(), boundingBox.minZ());
         int z1 = Math.min(chunkBox.maxZ(), boundingBox.maxZ());
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        List<BlockPos> cutLogs = new ArrayList<>(); // tree trunks this piece is about to remove or bury: their canopies may be left in the air
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 int d = Math.max(outside(x, pad.minX(), pad.maxX()), outside(z, pad.minZ(), pad.maxZ()));
@@ -101,6 +113,12 @@ public class TerrainPadPiece extends StructurePiece {
                 int ground = wet ? bed : top;
                 BlockState grass = wet ? Blocks.GRASS_BLOCK.defaultBlockState() : topState;
                 int highest = Math.max(top, target);
+                int scanTo = Math.min(highest + CLEAR_ABOVE, level.getMaxBuildHeight() - 1);
+                for (int y = Math.min(target, ground) + 1; y <= scanTo; y++) {
+                    if (level.getBlockState(p.set(x, y, z)).is(BlockTags.LOGS)) {
+                        cutLogs.add(p.immutable());
+                    }
+                }
                 if (target > ground) {
                     BlockState below = level.getBlockState(p.set(x, ground - 1, z));
                     BlockState filler = below.isAir() || !below.getFluidState().isEmpty() ? Blocks.DIRT.defaultBlockState() : below;
@@ -116,6 +134,149 @@ public class TerrainPadPiece extends StructurePiece {
                         level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
                     }
                     level.setBlock(p.set(x, target, z), grass, 2);
+                }
+                // Anything still above the new surface (grass, leaves, logs that a neighbouring chunk put here before this piece ran) would float: clear it.
+                for (int y = highest + 1; y <= scanTo; y++) {
+                    if (!level.getBlockState(p.set(x, y, z)).isAir()) {
+                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+        removeFloating(level, cutLogs);
+    }
+
+    /** 0 air, 1 ground (any solid block or fluid), 2 vegetation (leaves, logs, plants, vines). */
+    private static byte kind(BlockState st) {
+        if (st.isAir()) {
+            return 0;
+        }
+        if (!st.getFluidState().isEmpty()) {
+            return 1;
+        }
+        return st.is(BlockTags.LEAVES) || st.is(BlockTags.LOGS) || st.getBlock() instanceof BushBlock || st.getBlock() instanceof VineBlock ? (byte) 2 : (byte) 1;
+    }
+
+    /**
+     * A tree whose trunk was cut or buried here can leave its canopy in the air over columns this piece does not touch (and a canopy that a neighbouring chunk's trees
+     * put over a column that was changed has the same problem). Around every removed log, within {@link #CANOPY_REACH}, vegetation that has no path (touching at a face, an edge or a corner) through other blocks down to
+     * the ground is cleared. The path is searched in a bigger box than the one cleared, and vegetation at the edge of the searched box counts as held (the trunk may be farther),
+     * so a healthy tree is never touched. The result does not depend on the order in which the chunks of the piece are done: every chunk checks the surroundings of what it removes.
+     */
+    private static void removeFloating(WorldGenLevel level, List<BlockPos> cutLogs) {
+        if (cutLogs.isEmpty()) {
+            return;
+        }
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        for (BlockPos l : cutLogs) {
+            minX = Math.min(minX, l.getX());
+            maxX = Math.max(maxX, l.getX());
+            minZ = Math.min(minZ, l.getZ());
+            maxZ = Math.max(maxZ, l.getZ());
+            minY = Math.min(minY, l.getY());
+            maxY = Math.max(maxY, l.getY());
+        }
+        int m = CANOPY_REACH;
+        int fx0 = minX - 2 * m, fx1 = maxX + 2 * m, fz0 = minZ - 2 * m, fz1 = maxZ + 2 * m;
+        int fy0 = Math.max(level.getMinBuildHeight(), minY - 10), fy1 = Math.min(level.getMaxBuildHeight() - 1, maxY + 16);
+        int sx = fx1 - fx0 + 1, sz = fz1 - fz0 + 1, sy = fy1 - fy0 + 1;
+        byte[] kind = new byte[sx * sz * sy];
+        byte[] tag = new byte[kind.length]; // for vegetation: 1 leaves, 2 log, 0 anything else (grass, vines...)
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int ix = 0; ix < sx; ix++) {
+            for (int iz = 0; iz < sz; iz++) {
+                for (int iy = 0; iy < sy; iy++) {
+                    BlockState st = level.getBlockState(p.set(fx0 + ix, fy0 + iy, fz0 + iz));
+                    int i = (ix * sz + iz) * sy + iy;
+                    kind[i] = kind(st);
+                    tag[i] = (byte) (st.is(BlockTags.LEAVES) ? 1 : st.is(BlockTags.LOGS) ? 2 : 0);
+                }
+            }
+        }
+        boolean[] held = new boolean[kind.length];
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        for (int ix = 0; ix < sx; ix++) {
+            for (int iz = 0; iz < sz; iz++) {
+                for (int iy = 0; iy < sy; iy++) {
+                    int i = (ix * sz + iz) * sy + iy;
+                    boolean edge = ix == 0 || iz == 0 || iy == 0 || ix == sx - 1 || iz == sz - 1 || iy == sy - 1;
+                    if (kind[i] == 1 || (kind[i] == 2 && edge)) {
+                        held[i] = true;
+                        queue.add(i);
+                    }
+                }
+            }
+        }
+        // 26 neighbours, corners included: an acacia's trunk climbs diagonally, one log touching the next only by an edge, and it is one healthy tree
+        while (!queue.isEmpty()) {
+            int i = queue.poll();
+            int iy = i % sy, iz = (i / sy) % sz, ix = i / (sy * sz);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        int nx = ix + dx, nz = iz + dz, ny = iy + dy;
+                        if ((dx | dz | dy) == 0 || nx < 0 || nz < 0 || ny < 0 || nx >= sx || nz >= sz || ny >= sy) {
+                            continue;
+                        }
+                        int n = (nx * sz + nz) * sy + ny;
+                        if (kind[n] == 2 && !held[n]) {
+                            held[n] = true;
+                            queue.add(n);
+                        }
+                    }
+                }
+            }
+        }
+        // clear only inside the canopy reach of the removed logs (the rest of the box was only searched)
+        for (int ix = m; ix < sx - m; ix++) {
+            for (int iz = m; iz < sz - m; iz++) {
+                for (int iy = 0; iy < sy; iy++) {
+                    int i = (ix * sz + iz) * sy + iy;
+                    if (kind[i] == 2 && !held[i]) {
+                        level.setBlock(p.set(fx0 + ix, fy0 + iy, fz0 + iz), Blocks.AIR.defaultBlockState(), 2);
+                    }
+                }
+            }
+        }
+        // A canopy whose trunk was cut can also LIE on the ground (held by the ground, so not floating, but a tree head with no trunk). A group of touching leaves and logs (grass is not part of it) that has leaves,
+        // no log and does not reach the edge of the searched box (the trunk could be farther) is a canopy without a trunk: cleared when part of it is inside the reach.
+        boolean[] seen = new boolean[kind.length];
+        for (int start = 0; start < kind.length; start++) {
+            if (tag[start] == 0 || seen[start]) {
+                continue;
+            }
+            List<Integer> cells = new ArrayList<>();
+            ArrayDeque<Integer> q = new ArrayDeque<>();
+            q.add(start);
+            seen[start] = true;
+            boolean leaves = false, log = false, edge = false, inReach = false;
+            while (!q.isEmpty()) {
+                int i = q.poll();
+                cells.add(i);
+                int iy = i % sy, iz = (i / sy) % sz, ix = i / (sy * sz);
+                leaves |= tag[i] == 1;
+                log |= tag[i] == 2;
+                edge |= ix == 0 || iz == 0 || iy == 0 || ix == sx - 1 || iz == sz - 1 || iy == sy - 1;
+                inReach |= ix >= m && ix < sx - m && iz >= m && iz < sz - m;
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        for (int dy = -1; dy <= 1; dy++) {
+                            int nx = ix + dx, nz = iz + dz, ny = iy + dy;
+                            if ((dx | dz | dy) == 0 || nx < 0 || nz < 0 || ny < 0 || nx >= sx || nz >= sz || ny >= sy) {
+                                continue;
+                            }
+                            int n = (nx * sz + nz) * sy + ny;
+                            if (tag[n] != 0 && !seen[n]) {
+                                seen[n] = true;
+                                q.add(n);
+                            }
+                        }
+                    }
+                }
+            }
+            if (leaves && !log && !edge && inReach) {
+                for (int i : cells) {
+                    level.setBlock(p.set(fx0 + i / (sy * sz), fy0 + i % sy, fz0 + (i / sy) % sz), Blocks.AIR.defaultBlockState(), 2);
                 }
             }
         }

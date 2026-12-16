@@ -21,6 +21,7 @@
     "liquid_settings": "ignore_waterlogging"
   },
   "pad_margin": 2,
+  "front_margin": 16,
   "blend": 12,
   "ground_layer": 19
 }

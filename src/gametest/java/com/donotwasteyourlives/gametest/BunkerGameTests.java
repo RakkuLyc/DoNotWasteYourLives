@@ -373,7 +373,7 @@ public final class BunkerGameTests {
      * (measured with runSmokeOverlapClient: about 1% of the blocks of the structure placed first, in the lab's lot and fence). Each building is placed at the corner of its
      * start chunk and rotated around it (JigsawPlacement), so it reaches up to its biggest horizontal side from the corner (the bunker also has the terrain pad: margin + blend).
      * Start chunks more than EXCLUSION_CHUNKS apart have corners at least (EXCLUSION_CHUNKS + 1) * 16 blocks apart. This test does NOT demand that this exceeds the two reaches; it fails
-     * when the worst-case overlap grows beyond what was accepted (boxes 4 blocks, boxes with the terrain pad 18), so a bigger template or a bigger pad forces a new decision.
+     * when the worst-case overlap grows beyond what was accepted (boxes 4 blocks, boxes with the terrain pad 32: 18 until the 16-block yard in front of the bunker's door, 2026-12-15), so a bigger template or a bigger pad forces a new decision.
      */
     @GameTest(template = TEMPLATE)
     public static void worstCaseTouchOfLabAndBunkerStaysWithinTheAcceptedAmount(GameTestHelper helper) {
@@ -385,14 +385,14 @@ public final class BunkerGameTests {
         check(helper, structure instanceof com.donotwasteyourlives.worldgen.AdaptedJigsawStructure, "bunker structure is " + structure);
         var adapted = (com.donotwasteyourlives.worldgen.AdaptedJigsawStructure) structure;
         int boxReach = reach(bunker(helper));
-        int regionReach = boxReach + adapted.padMargin() + adapted.blend();
+        int regionReach = boxReach + Math.max(adapted.padMargin(), adapted.frontMargin()) + adapted.blend(); // the yard in front of the door is the widest margin
         int gap = (com.donotwasteyourlives.worldgen.RaritySimulator.EXCLUSION_CHUNKS + 1) * 16;
         int boxOverlap = Math.max(0, labReach + boxReach - gap);
         int regionOverlap = Math.max(0, labReach + regionReach - gap);
-        LOG.info("[BUNKER] lab reach {}, bunker box reach {}, with pad {} + blend {}: {}; guaranteed corner gap {}; worst-case overlap: boxes {} blocks, with the terrain pad {} blocks (accepted: 4 and 18)",
-            labReach, boxReach, adapted.padMargin(), adapted.blend(), regionReach, gap, boxOverlap, regionOverlap);
-        check(helper, boxOverlap <= 4 && regionOverlap <= 18, "the worst-case overlap of a lab and a bunker grew beyond the accepted amount: boxes " + boxOverlap
-            + " (accepted 4), with the terrain pad " + regionOverlap + " (accepted 18)");
+        LOG.info("[BUNKER] lab reach {}, bunker box reach {}, with pad {} (front {}) + blend {}: {}; guaranteed corner gap {}; worst-case overlap: boxes {} blocks, with the terrain pad {} blocks (accepted: 4 and 32)",
+            labReach, boxReach, adapted.padMargin(), adapted.frontMargin(), adapted.blend(), regionReach, gap, boxOverlap, regionOverlap);
+        check(helper, boxOverlap <= 4 && regionOverlap <= 32, "the worst-case overlap of a lab and a bunker grew beyond the accepted amount: boxes " + boxOverlap
+            + " (accepted 4), with the terrain pad " + regionOverlap + " (accepted 32)");
         helper.succeed();
     }
 

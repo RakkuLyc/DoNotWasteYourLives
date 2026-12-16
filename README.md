@@ -42,14 +42,14 @@ MIT, see `LICENSE`.
 A large, well-preserved military bunker built into the ground: a trench and a ramp lead to an armoured door, and inside there is an upper floor
 of sci-fi and military rooms and, below it, a big dark hall. Each bunker has **4 to 15 chests** spread over its two floors, and exactly **one of them holds a
 Glorified Heart**; the others hold seeds, food, potions, books, tools and now and then something valuable: diamonds, enchanted books, ender pearls, netherite and, rarely, a Totem of Undying or an enchanted golden apple. It generates on land only (never in oceans, rivers or on beaches),
-roughly once per 960x960 blocks by default (config `bunkerSpacingBlocks`), and the ground around it is raised to the level of the entrance (and cut only right at the building) so you can walk in. In the big hall there is a wall of 10 metal blocks (gold most often, then iron, diamond rarely). Find one with
+roughly once per 960x960 blocks by default (config `bunkerSpacingBlocks`), and the ground around it is raised to the level of the entrance (nothing is cut around it) with a flat yard 16 blocks long in front of the door. On hillsides the hill still stands behind the yard as a wall. In the big hall there is a wall of 10 metal blocks (gold most often, then iron, diamond rarely). Find one with
 `/locate structure donotwasteyourlives:underground_bunker`.
 
 ## Labs and bunkers
 
 A laboratory and a bunker are kept apart. When a lab would start too close to a bunker (within 4 chunks), the lab is moved a little (usually 16 to 64 blocks)
 to a free spot of its own area instead of being lost, and `/locate` finds it there. Only with both rarity values at the very minimum (128 / 128) is there no room
-left, and then no lab generates. In the rarest worst case the outer edge of a lab (its fence and lot) can touch the levelled ground of a bunker by a few blocks.
+left, and then no lab generates. In the rarest worst case the outer edge of a lab (its fence and lot) can touch the levelled ground of a bunker by a few blocks (up to about 30 on the bunker's yard side).
 
 ## Settings screen
 

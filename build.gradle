@@ -51,6 +51,8 @@ neoForge {
             client()
             gameDirectory = file('run/smoke')
             systemProperty 'dnwyl.smoke.bunker', 'true'
+            // -PbunkerOnly=3,7,100 measures only those bunkers (1-8 natural ones, 100 = mountain probe, 101 = river probe); empty = all
+            systemProperty 'dnwyl.smoke.bunker.only', project.findProperty('bunkerOnly') ?: ''
         }
         // Worst case of a lab 5 chunks from a bunker (what a 4-chunk exclusion zone allows): places both with the game's own generation, measures the overlap, screenshots. Development only.
         smokeOverlapClient {

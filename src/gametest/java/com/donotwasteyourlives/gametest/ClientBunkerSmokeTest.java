@@ -63,6 +63,19 @@ public final class ClientBunkerSmokeTest {
     private static final long SEED = 20261203L;
     private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "underground_bunker");
     private static final int GY = 19; // ground layer of the world in the file
+    /** -Ddnwyl.smoke.bunker.only=3,7,100: only these bunkers are measured (empty = all). */
+    private static final java.util.Set<Integer> ONLY = new java.util.HashSet<>();
+    static {
+        for (String s : System.getProperty("dnwyl.smoke.bunker.only", "").split(",")) {
+            if (!s.isBlank()) {
+                ONLY.add(Integer.parseInt(s.trim()));
+            }
+        }
+    }
+
+    private static boolean wanted(int index) {
+        return ONLY.isEmpty() || ONLY.contains(index);
+    }
 
     private record Shot(String name, double cx, double cy, double cz, double tx, double ty, double tz) {}
 
@@ -205,6 +218,9 @@ public final class ClientBunkerSmokeTest {
             int index = 0;
             for (BlockPos pos : found) {
                 index++;
+                if (!wanted(index)) {
+                    continue;
+                }
                 loadArea(level, pos, 64);
                 StructureStart start = StructureStart.INVALID_START;
                 for (int dx = -4; dx <= 4 && !start.isValid(); dx++) {
@@ -238,6 +254,10 @@ public final class ClientBunkerSmokeTest {
             int probeIndex = 100;
             for (Probe probe : new Probe[] {new Probe("mountain", b -> b.is(net.minecraft.tags.BiomeTags.IS_MOUNTAIN)),
                 new Probe("river", b -> b.is(net.minecraft.tags.BiomeTags.IS_RIVER))}) {
+                if (!wanted(probeIndex)) {
+                    probeIndex++;
+                    continue;
+                }
                 Pair<BlockPos, Holder<net.minecraft.world.level.biome.Biome>> hit = biomeSource.findClosestBiome3d(
                     new BlockPos(0, 64, 0), 6000, 32, 64, probe.test(), sampler, level);
                 if (hit == null) {
@@ -303,6 +323,176 @@ public final class ClientBunkerSmokeTest {
         } finally {
             prepared = true;
         }
+    }
+
+    /**
+     * Floating vegetation in the terrain region of the pad: leaves, logs, plants and vines that are not connected, through other blocks, to any solid ground
+     * (a flood fill from the solid blocks over the region plus 16 blocks, so a canopy whose trunk is just outside is not counted). Counts only cells inside the region.
+     */
+    private static void countFloating(ServerLevel level, BoundingBox r, BoundingBox pad, int surface, String label,
+                                      net.minecraft.world.level.chunk.ChunkGenerator generator, net.minecraft.world.level.levelgen.RandomState randomState) {
+        int m = 16;
+        int x0 = r.minX() - m, z0 = r.minZ() - m, y0 = surface - 12, y1 = surface + 70;
+        int sx = r.getXSpan() + 2 * m, sz = r.getZSpan() + 2 * m, sy = y1 - y0 + 1;
+        byte[] kind = new byte[sx * sy * sz]; // 0 air, 1 solid or unknown (ground), 2 vegetation
+        java.util.Map<Long, net.minecraft.world.level.chunk.LevelChunk> chunks = new java.util.HashMap<>();
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int ix = 0; ix < sx; ix++) {
+            for (int iz = 0; iz < sz; iz++) {
+                int x = x0 + ix, z = z0 + iz;
+                net.minecraft.world.level.chunk.LevelChunk chunk = chunks.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x >> 4, z >> 4),
+                    k -> level.getChunkSource().getChunkNow((int) (k & 0xFFFFFFFFL), (int) (k >>> 32)));
+                for (int iy = 0; iy < sy; iy++) {
+                    byte k;
+                    if (chunk == null) {
+                        k = 1;
+                    } else {
+                        net.minecraft.world.level.block.state.BlockState st = chunk.getBlockState(p.set(x, y0 + iy, z));
+                        if (st.isAir()) {
+                            k = 0;
+                        } else if (!st.getFluidState().isEmpty()) {
+                            k = 1;
+                        } else if (st.is(net.minecraft.tags.BlockTags.LEAVES) || st.is(net.minecraft.tags.BlockTags.LOGS)
+                            || st.getBlock() instanceof net.minecraft.world.level.block.BushBlock || st.getBlock() instanceof net.minecraft.world.level.block.VineBlock) {
+                            k = 2;
+                        } else {
+                            k = 1;
+                        }
+                    }
+                    kind[(ix * sz + iz) * sy + iy] = k;
+                }
+            }
+        }
+        boolean[] ground = new boolean[kind.length];
+        ArrayDeque<Integer> queue = new ArrayDeque<>();
+        for (int i = 0; i < kind.length; i++) {
+            if (kind[i] == 1) {
+                ground[i] = true;
+                queue.add(i);
+            }
+        }
+        // 26 neighbours: an acacia's trunk climbs diagonally (logs touching only by an edge) and is one healthy tree
+        while (!queue.isEmpty()) {
+            int i = queue.poll();
+            int iy = i % sy, iz = (i / sy) % sz, ix = i / (sy * sz);
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        int nx = ix + dx, nz = iz + dz, ny = iy + dy;
+                        if ((dx | dz | dy) == 0 || nx < 0 || nz < 0 || ny < 0 || nx >= sx || nz >= sz || ny >= sy) {
+                            continue;
+                        }
+                        int n = (nx * sz + nz) * sy + ny;
+                        if (kind[n] == 2 && !ground[n]) {
+                            ground[n] = true;
+                            queue.add(n);
+                        }
+                    }
+                }
+            }
+        }
+        int inPad = 0, inRing = 0;
+        java.util.Map<String, Integer> byBlock = new java.util.TreeMap<>();
+        for (int ix = m; ix < sx - m; ix++) {
+            for (int iz = m; iz < sz - m; iz++) {
+                for (int iy = 0; iy < sy; iy++) {
+                    int i = (ix * sz + iz) * sy + iy;
+                    if (kind[i] == 2 && !ground[i]) {
+                        int x = x0 + ix, z = z0 + iz;
+                        if (pad.minX() <= x && x <= pad.maxX() && pad.minZ() <= z && z <= pad.maxZ()) {
+                            inPad++;
+                        } else {
+                            inRing++;
+                        }
+                        byBlock.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(new BlockPos(x, y0 + iy, z)).getBlock()).getPath(), 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        LOG.info(TAG + "{}: FLOATING vegetation not connected to the ground: {} blocks over the pad, {} in the ring around it; by block: {}", label, inPad, inRing, byBlock);
+
+        // Groups of connected vegetation (leaves, logs, plants, vines touching each other): the ones with leaves but NO log (a canopy without its trunk, in the air or lying on
+        // the ground) and the ones whose logs do not touch any solid block. Only groups with a cell inside the region; heights are over the structure's ground level.
+        int[] group = new int[kind.length];
+        int groups = 0;
+        List<String> report = new ArrayList<>();
+        int trunkless = 0, airborne = 0, trunklessCells = 0, airborneCells = 0;
+        for (int start = 0; start < kind.length; start++) {
+            if (kind[start] != 2 || group[start] != 0) {
+                continue;
+            }
+            groups++;
+            int cells = 0, leaves = 0, logs = 0, minYg = Integer.MAX_VALUE, maxYg = Integer.MIN_VALUE, minXg = Integer.MAX_VALUE, maxXg = Integer.MIN_VALUE, minZg = Integer.MAX_VALUE, maxZg = Integer.MIN_VALUE;
+            boolean touches = false, insideRegion = false;
+            int lowLogX = 0, lowLogY = Integer.MAX_VALUE, lowLogZ = 0;
+            ArrayDeque<Integer> q = new ArrayDeque<>();
+            q.add(start);
+            group[start] = groups;
+            while (!q.isEmpty()) {
+                int i = q.poll();
+                int iy = i % sy, iz = (i / sy) % sz, ix = i / (sy * sz);
+                int x = x0 + ix, y = y0 + iy, z = z0 + iz;
+                cells++;
+                net.minecraft.world.level.block.state.BlockState st = level.getBlockState(new BlockPos(x, y, z));
+                leaves += st.is(net.minecraft.tags.BlockTags.LEAVES) ? 1 : 0;
+                logs += st.is(net.minecraft.tags.BlockTags.LOGS) ? 1 : 0;
+                if (st.is(net.minecraft.tags.BlockTags.LOGS) && y < lowLogY) {
+                    lowLogX = x;
+                    lowLogY = y;
+                    lowLogZ = z;
+                }
+                minYg = Math.min(minYg, y);
+                maxYg = Math.max(maxYg, y);
+                minXg = Math.min(minXg, x);
+                maxXg = Math.max(maxXg, x);
+                minZg = Math.min(minZg, z);
+                maxZg = Math.max(maxZg, z);
+                insideRegion |= r.minX() <= x && x <= r.maxX() && r.minZ() <= z && z <= r.maxZ();
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        for (int dy = -1; dy <= 1; dy++) {
+                            int nx = ix + dx, nz = iz + dz, ny = iy + dy;
+                            if ((dx | dz | dy) == 0 || nx < 0 || nz < 0 || ny < 0 || nx >= sx || nz >= sz || ny >= sy) {
+                                continue;
+                            }
+                            int n = (nx * sz + nz) * sy + ny;
+                            if (kind[n] == 1) {
+                                touches = true;
+                            } else if (kind[n] == 2 && group[n] == 0) {
+                                group[n] = groups;
+                                q.add(n);
+                            }
+                        }
+                    }
+                }
+            }
+            if (!insideRegion || leaves == 0 && logs == 0) {
+                continue;
+            }
+            if (logs == 0) {
+                trunkless++;
+                trunklessCells += cells;
+            } else if (!touches) {
+                airborne++;
+                airborneCells += cells;
+            } else {
+                continue;
+            }
+            if (report.size() < 10) {
+                String low = "";
+                if (logs > 0) {
+                    int dd = Math.max(Math.max(pad.minX() - lowLogX, lowLogX - pad.maxX()), Math.max(pad.minZ() - lowLogZ, lowLogZ - pad.maxZ()));
+                    int natural = generator.getBaseHeight(lowLogX, lowLogZ, Heightmap.Types.WORLD_SURFACE_WG, level, randomState) - 1;
+                    low = String.format(" | lowest log (%d,%+d,%d): outside the pad by %d, generator height %+d, block below %s, block 2 below %s", lowLogX, lowLogY - surface, lowLogZ, Math.max(dd, 0),
+                        natural - surface, net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(new BlockPos(lowLogX, lowLogY - 1, lowLogZ)).getBlock()).getPath(),
+                        net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(new BlockPos(lowLogX, lowLogY - 2, lowLogZ)).getBlock()).getPath());
+                }
+                report.add(String.format("%s %d blocks (leaves %d, logs %d) y %+d..%+d over the ground level%s", logs == 0 ? "TRUNKLESS" : "AIRBORNE",
+                    cells, leaves, logs, minYg - surface, maxYg - surface, low));
+            }
+        }
+        LOG.info(TAG + "{}: VEGETATION GROUPS in the region: {} canopies without any log ({} blocks), {} groups with logs but not touching the ground ({} blocks); first ones: {}",
+            label, trunkless, trunklessCells, airborne, airborneCells, report);
     }
 
     private static void measure(ServerLevel level, net.minecraft.world.level.chunk.ChunkGenerator generator,
@@ -403,6 +593,7 @@ public final class ClientBunkerSmokeTest {
             }
             LOG.info(TAG + "{}: REGION {}x{} columns (generator heights only): deepest cut {}, highest fill {}, wall left at the region edge {} blocks",
                 label, r.getXSpan(), r.getZSpan(), maxCutDesign, maxFillDesign, ringWall);
+            countFloating(level, r, pad.pad(), pad.surface(), label, generator, randomState);
         }
 
         List<BlockPos> chests = new ArrayList<>();
