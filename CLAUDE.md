@@ -5,12 +5,13 @@
    and ask.
 2. **Wait for the user's approval** before moving on. Do not start the next feature, and do not make a relevant
    change the user did not ask for, until the user has tested and approved the current step.
-3. **Test on the real client after every change** (not only unit tests): run the game client, look at the result
-   (screenshots) and say what was actually seen. Use `./gradlew runSmokeClient` (death/lock/HUD),
-   `./gradlew runSmokeItemClient` (Heart and Glorified Heart) or `./gradlew runPlayClient` (manual play), plus
-   `./gradlew test runGameTestServer`. If something could not be tested, say so explicitly; never say "it should work".
-   **Close the test client when finished** (a hung window is a bug of the session: `kill` the java process whose
-   command line has `fml.modFolders=donotwasteyourlives`).
+3. **Test every change, and open the real game client ONLY when it is REALLY necessary** (author decision, 2026-12-15). Always run `./gradlew test runGameTestServer`
+   and say what they showed. Open the client (`./gradlew runSmokeClient` (death/lock/HUD), `runSmokeItemClient` (Heart and Glorified Heart), `runPlayClient` (manual play) or
+   the structure/world scripts) only when the change affects something that can only be judged by looking at the running game (what is drawn on screen, a screen or key, how a
+   building looks or sits in the terrain, real world generation) and the server tests cannot show it. Data and logic that the server tests already cover (loot tables, weights, numbers,
+   configuration, placement maths) do NOT need the client. Never open it just to repeat a test that already passed, and ask first if in doubt. When the client is used, look at the
+   result (screenshots) and say what was actually seen. If something could not be tested, say so explicitly; never say "it should work". **Close the test client when finished**
+   (a hung window is a bug of the session: `kill` the java process whose command line has `fml.modFolders=donotwasteyourlives`).
 4. **Build a `.jar` after every small or medium change** (`./gradlew build` → `build/libs/`). Always say when the jar
    is ready and exactly what changed in it. Do not pile up big changes.
 5. **Iterative**: small, testable steps. At the end of each stage: a summary of what was done, what changed in the jar,
