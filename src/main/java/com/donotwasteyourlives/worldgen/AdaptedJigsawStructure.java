@@ -44,7 +44,7 @@ public class AdaptedJigsawStructure extends Structure {
         return padMargin;
     }
 
-    /** Blocks over which the pad blends into the natural terrain. */
+    /** Blocks around the pad where terrain lower than the structure's level is filled flat (higher terrain is not cut there). */
     public int blend() {
         return blend;
     }

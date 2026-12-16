@@ -406,16 +406,19 @@ public final class BunkerGameTests {
         return reach;
     }
 
-    /** The final height is the natural terrain limited to "level ± distance to the pad": steps of 1 block, never a cliff. */
+    /** Inside the pad the surface is exactly the level; outside it nothing is cut (higher terrain stays) and lower terrain is filled flat up to the level. */
     @GameTest(template = TEMPLATE)
-    public static void terrainPadTargetsAreSlopedAndExactInsideThePad(GameTestHelper helper) {
+    public static void terrainPadIsExactInsideAndOnlyFillsOutside(GameTestHelper helper) {
         for (int natural = 40; natural <= 90; natural++) {
             check(helper, com.donotwasteyourlives.worldgen.TerrainPadPiece.targetSurface(natural, 64, 0) == 64,
                 "inside the pad the surface must be exactly the ground level (natural " + natural + ")");
         }
-        check(helper, com.donotwasteyourlives.worldgen.TerrainPadPiece.targetSurface(80, 64, 3) == 67, "cut slope should be 1:1");
-        check(helper, com.donotwasteyourlives.worldgen.TerrainPadPiece.targetSurface(50, 64, 3) == 61, "fill slope should be 1:1");
-        check(helper, com.donotwasteyourlives.worldgen.TerrainPadPiece.targetSurface(66, 64, 3) == 66, "terrain within the slope is untouched");
+        for (int d = 1; d <= 12; d++) {
+            check(helper, com.donotwasteyourlives.worldgen.TerrainPadPiece.targetSurface(80, 64, d) == 80, "higher terrain outside the pad must not be cut (distance " + d + ")");
+            check(helper, com.donotwasteyourlives.worldgen.TerrainPadPiece.targetSurface(50, 64, d) == 64, "lower terrain outside the pad must be filled flat to the level (distance " + d + ")");
+            check(helper, com.donotwasteyourlives.worldgen.TerrainPadPiece.targetSurface(66, 64, d) == 66, "slightly higher terrain is untouched (distance " + d + ")");
+            check(helper, com.donotwasteyourlives.worldgen.TerrainPadPiece.targetSurface(64, 64, d) == 64, "terrain already at the level is untouched (distance " + d + ")");
+        }
         helper.succeed();
     }
 

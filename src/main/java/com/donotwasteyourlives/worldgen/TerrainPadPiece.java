@@ -16,10 +16,11 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
 /**
-  * Levels the terrain around a buried structure: inside the "pad" (the structure's area plus a margin) the
-  * surface becomes exactly {@code surface}; outside it approaches the natural terrain with a slope of 1 block
-  * per block (cut where the terrain is higher, fill where it is lower), up to the edge of the piece.
-  * That way the mouth of the ramp is at ground level and the roof is covered, on hillsides too.
+  * Shapes the terrain around a buried structure: inside the "pad" (the structure's area plus a margin) the
+  * surface becomes exactly {@code surface} (cut where the terrain is higher, filled where it is lower); outside the pad
+  * NOTHING IS CUT: terrain higher than {@code surface} stays as it is, and terrain lower than it is filled flat up to
+  * {@code surface}, up to the edge of the piece (author decision 2026-12-15). That way the mouth of the ramp is at ground
+  * level and the roof is covered, on hillsides too, and the ground around the structure is never lower than its level.
   * This piece must come BEFORE the structure's piece: the cut would erase whatever was above the level.
  */
 public class TerrainPadPiece extends StructurePiece {
@@ -58,9 +59,12 @@ public class TerrainPadPiece extends StructurePiece {
         return surface;
     }
 
-    /** Final height of the surface in a column: the natural terrain, limited to {@code surface ± distance to the pad}. */
+    /**
+     * Final height of the surface in a column: exactly {@code surface} inside the pad (distance 0); outside it the natural terrain
+     * when that is higher (no cut), otherwise {@code surface} (a flat fill).
+     */
     public static int targetSurface(int natural, int surface, int distanceOutsidePad) {
-        return Math.max(surface - distanceOutsidePad, Math.min(surface + distanceOutsidePad, natural));
+        return distanceOutsidePad <= 0 ? surface : Math.max(natural, surface);
     }
 
     private static int outside(int v, int min, int max) {

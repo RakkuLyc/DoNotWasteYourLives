@@ -166,9 +166,9 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
   Structure set `donotwasteyourlives:configurable_spread` (`source: bunker`; default square 960 blocks = 60 chunks, separation 24, about one bunker per 960x960 blocks), no exclusion zone of its own (the 4-chunk exclusion zone is the LAB's, around bunker spots; see Rarity setting).
   Biome tag `donotwasteyourlives:has_underground_bunker` = `#minecraft:is_overworld` minus ocean, river and beach (tag `remove`).
 - Terrain adaptation (`TerrainPadPiece`): inside the pad (the bunker's box + `pad_margin` 2) the surface is exactly the ground level
-  (origin y + `ground_layer` 19); outside it follows the natural terrain limited to ground level +- the distance to the pad (1:1 slopes, up to `blend` 12
-  blocks): terrain is cut where higher and filled where lower, water columns inside the pad become dry land (water outside the pad, rivers and coast included, is left untouched), natural voids are left alone.
-  The region is 60x72 columns (the pad comes from the piece's box). A steep neighbouring hill can leave a cliff at the edge of the region (walls of 30, 33 and 21 blocks measured with the v2 box; the deepest cut was 34). With `/place structure` on existing terrain, trees
+  (origin y + `ground_layer` 19); outside it (up to `blend` 12 blocks) NOTHING IS CUT: terrain higher than the ground level stays as it is, terrain lower than it is filled flat up to
+  the ground level (`TerrainPadPiece.targetSurface`, author decision 2026-12-15; before, a 1:1 slope cut and filled), water columns inside the pad become dry land (water outside the pad, rivers and coast included, is left untouched), natural voids are left alone.
+  The region is 60x72 columns (the pad comes from the piece's box). On a hillside the uncut hill stands right against the pad as a steep wall (its height is the hill's height over the level), and in a valley the flat fill ends at the region's edge in a wall as tall as the hole is deep; both are expected (measured with the old 1:1 slope: walls of 30, 33 and 21 blocks at the region edge, deepest cut 34; NOT measured with the new rule). With `/place structure` on existing terrain, trees
   above cut columns can be left floating (natural generation has no trees yet at that step). Heights come from the
   generator's `WORLD_SURFACE_WG` / `OCEAN_FLOOR_WG`.
 - Chests: the same processor as the lab's chests (`donotwasteyourlives:lab_spots`, list `underground_bunker_chests`), no ores. The 36 spots the author marked by hand are in the processor's JSON

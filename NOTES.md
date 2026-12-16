@@ -832,3 +832,10 @@ Not tested: how the wall, the moved emerald pillar and the skulls look in a gene
 - Author: "remove the dead code". Deleted `worldgen/LabChestPicker.java`, `worldgen/LabChestsProcessor.java` and the registration of the processor type `donotwasteyourlives:lab_chests` (`ModStructures.LAB_CHESTS`). Nothing used them (no JSON, no test; checked with grep before and after). Recoverable from git (commit before this one).
   Side effect: a data pack of someone else that named the type `lab_chests` would no longer load (none exists in this repo).
 - Tests after both changes: `./gradlew test runGameTestServer`: 64 JUnit, 51 GameTests, all pass.
+
+## 2026-12-15 — Bunker terrain: no cut outside the pad, flat fill up to the ground level (author decision)
+Author's request: "around the bunker, instead of levelling the terrain, fill blocks to keep the same ground level". Two questions answered: (1) terrain HIGHER than the bunker's ground level outside the 2-block pad: **do not cut anything** (recommended); (2) terrain LOWER: **flat platform up to the bunker's ground level** over the whole `blend` ring of 12 blocks (recommended).
+Before: inside the pad (box + 2) exactly the ground level; outside it the natural terrain clamped to ground +- distance (1:1 slopes, up to 12 blocks): cut where higher, filled where lower.
+Now (`TerrainPadPiece.targetSurface`): inside the pad exactly the ground level (cut and fill, so the trench, ramp and roof work on hillsides too); outside it `max(natural, level)`: higher terrain untouched, lower terrain filled flat to the level. Water outside the pad is still left alone. `blend` (12) is now only how far the flat fill goes; the region size and the lab/bunker overlap maths do not change.
+Expected consequence (hypothesis, to be looked at): on a hillside the uncut hill stands against the pad as a steep wall; in a valley the flat fill ends at the region edge in a wall as tall as the hole is deep.
+Tests: `./gradlew test runGameTestServer` 64 JUnit, 51 GameTests pass (the pad test was rewritten: exact inside; outside, distances 1 to 12: natural 80 stays 80, 50 becomes 64, 66 stays 66, 64 stays 64).
