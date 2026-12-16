@@ -826,3 +826,9 @@ over 6000 plans the shares are iron 28.6%, gold 57.2%, diamond 14.2% (limit 2 po
 Check against the world: after the edit the template and the author's world differ only in terrain filled around the box (stone, grass), the 10 wall cells (iron placeholders), 5 `crimson_nylium` -> `netherrack` in the hall floor (y=1: (7,1,18), (24,1,31), (24,1,32), (26,1,25), (26,1,27); looks like the nylium decaying in the test world, NOT carried over)
 and 5 vines in the entrance trench ((14,15..17,9), (17,16,4), (17,17,5); not carried over). Both are open questions to the author.
 Not tested: how the wall, the moved emerald pillar and the skulls look in a generated bunker (the real client was not used; rule 3). Forge 1.20.1: the port backlog grows with the stacked draw and these edits.
+
+## 2026-12-15 — Lab: iron and gold weights inverted; dead code removed; merge to main (author requests)
+- Author: "invert the rarity of iron and gold in the laboratory too": lab ores now **iron 50, gold 100, diamond 25** (28.6% / 57.1% / 14.3%), the same as the bunker. Measured over 4000 labs: iron 28.5%, gold 57.1%, diamond 14.5%. README: "gold most often".
+- Author: "remove the dead code". Deleted `worldgen/LabChestPicker.java`, `worldgen/LabChestsProcessor.java` and the registration of the processor type `donotwasteyourlives:lab_chests` (`ModStructures.LAB_CHESTS`). Nothing used them (no JSON, no test; checked with grep before and after). Recoverable from git (commit before this one).
+  Side effect: a data pack of someone else that named the type `lab_chests` would no longer load (none exists in this repo).
+- Tests after both changes: `./gradlew test runGameTestServer`: 64 JUnit, 51 GameTests, all pass.

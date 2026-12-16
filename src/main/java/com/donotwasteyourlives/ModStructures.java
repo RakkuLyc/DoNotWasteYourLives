@@ -3,7 +3,6 @@ package com.donotwasteyourlives;
 import com.donotwasteyourlives.worldgen.AdaptedJigsawStructure;
 import com.donotwasteyourlives.worldgen.ConfigurableSpreadPlacement;
 import com.donotwasteyourlives.worldgen.LabBiomeProcessor;
-import com.donotwasteyourlives.worldgen.LabChestsProcessor;
 import com.donotwasteyourlives.worldgen.LabSpotsProcessor;
 import com.donotwasteyourlives.worldgen.TerrainPadPiece;
 import net.minecraft.core.registries.Registries;
@@ -19,8 +18,6 @@ public final class ModStructures {
     public static final DeferredRegister<StructureProcessorType<?>> PROCESSORS =
         DeferredRegister.create(Registries.STRUCTURE_PROCESSOR, DoNotWasteYourLives.MOD_ID);
 
-    public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<LabChestsProcessor>> LAB_CHESTS =
-        PROCESSORS.register("lab_chests", () -> () -> LabChestsProcessor.CODEC);
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<LabSpotsProcessor>> LAB_SPOTS =
         PROCESSORS.register("lab_spots", () -> () -> LabSpotsProcessor.CODEC);
     public static final DeferredHolder<StructureProcessorType<?>, StructureProcessorType<LabBiomeProcessor>> LAB_BIOME =

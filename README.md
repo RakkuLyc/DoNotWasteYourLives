@@ -18,7 +18,7 @@ Original implementation; the idea of a lives system was inspired by a datapack b
 A ruined biological research lab (a one-storey building with a containment basement where sculk has spread) generates in the Overworld on land (never in oceans, rivers or on beaches). The ground around the building changes with the biome (sand in deserts, snow in snowy biomes, podzol in taigas, mud in swamps...):
 about one in every 640x640 blocks by default (config `labSpacingBlocks`). Look for it on the surface. Inside, on several floors, there are **7 to 25 chests** (a different number in every lab), and **1 or 2 of them hold a Heart**. The other chests hold
 seeds and food, potions and potion ingredients, paper and books, tools and some metals, and very rarely an enchanted golden apple. The basement also has a wall of 4 to 8
-blocks of iron (most often), gold and diamond (rarely), always filled from the bottom row up. The lab was
+blocks of gold (most often), iron and diamond (rarely), always filled from the bottom row up. The lab was
 abandoned in a hurry.
 
 ## Build

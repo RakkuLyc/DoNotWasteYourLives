@@ -2138,11 +2138,11 @@
       "ores": [
         {
           "block": "minecraft:iron_block",
-          "weight": 100
+          "weight": 50
         },
         {
           "block": "minecraft:gold_block",
-          "weight": 50
+          "weight": 100
         },
         {
           "block": "minecraft:diamond_block",

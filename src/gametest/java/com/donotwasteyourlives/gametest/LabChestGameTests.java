@@ -327,8 +327,8 @@ public final class LabChestGameTests {
         double gold = ores.getOrDefault(Blocks.GOLD_BLOCK, 0) / total;
         double diamond = ores.getOrDefault(Blocks.DIAMOND_BLOCK, 0) / total;
         LOG.info("[LABSPOTS] {} labs: ore shares iron {} gold {} diamond {}; labs with 1 Heart chest {}; chest counts {}; ore block counts {}", labs, iron, gold, diamond, oneHeart, counts, oreCounts);
-        check(helper, Math.abs(iron - 100 / 175.0) < 0.02 && Math.abs(gold - 50 / 175.0) < 0.02 && Math.abs(diamond - 25 / 175.0) < 0.02,
-            "ore shares " + iron + " / " + gold + " / " + diamond + ", wanted 0.571 / 0.286 / 0.143");
+        check(helper, Math.abs(iron - 50 / 175.0) < 0.02 && Math.abs(gold - 100 / 175.0) < 0.02 && Math.abs(diamond - 25 / 175.0) < 0.02,
+            "ore shares " + iron + " / " + gold + " / " + diamond + ", wanted 0.286 / 0.571 / 0.143 (iron 50, gold 100, diamond 25)");
         helper.succeed();
     }
 }
