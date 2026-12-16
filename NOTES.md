@@ -856,3 +856,10 @@ Tests: `./gradlew test runGameTestServer` 64 JUnit, 51 GameTests pass (the pad t
 - Tests: `./gradlew test runGameTestServer`: 64 JUnit, 51 GameTests pass (final code). The worst-case lab/bunker overlap bound with the terrain pad went 18 -> 32 blocks (consequence of the margin; ACCEPTED by the author, 2026-12-15).
 - Not tested in the real game: the lying-canopy step; hills: the wall at the end of the yard; bunker 1's +8 at 12 blocks from the door (maybe a tree); 8 vines (bunker 7) and 13 birch logs (probe 100) left; all rotations of the front margin on slopes.
 - Author decisions (2026-12-15, after the push of 6938b77): accepts the 32-block worst-case overlap with the terrain pad; keeps the lying-canopy step (it has only run in the server tests, not in the real game).
+
+## 2026-12-15 — Mod icon (author request)
+
+- `src/main/resources/logo.png`: 128x128, the sprite of the lives counter (`textures/gui/sprites/hud/life_heart.png`, 9x9) enlarged 12x with nearest-neighbour (108 px) on a grey background `#8B8B8B`, centred. Generated with Pillow; no new asset was drawn.
+- History of the choice (same day): first the Heart item on black, then the author compared black / grey / white with the counter heart and the Glorified Heart and picked the counter heart on grey, enlarged to cover more of the background (the counter heart on black almost disappears: its outline is dark).
+- `neoforge.mods.toml`: `logoFile="logo.png"` inside `[[mods]]` (it is a per-mod key, not a top-level one).
+- Tested: `./gradlew build test runGameTestServer` passed; the jar holds `logo.png` (same sha256 as the source file) and the `logoFile` line. NOT tested: how the icon looks in the in-game Mods menu (the real client was not opened).

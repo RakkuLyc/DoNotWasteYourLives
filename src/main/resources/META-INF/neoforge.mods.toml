@@ -7,6 +7,7 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="RakkuLyc"
+logoFile="logo.png"
 description='''Limited lives. When they run out, you become a spectator for good.'''
 
 # The mod must be on the client AND on the server (the counter on screen depends on both).

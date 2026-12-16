@@ -36,7 +36,7 @@
 Do Not Waste Your Lives (mod id `donotwasteyourlives`, package `com.donotwasteyourlives`), by RakkuLyc, MIT
 (`LICENSE`). NeoForge 21.1.219 / Minecraft 1.21.1, Java 21, Gradle with ModDevGradle. Limited lives per player; the
 idea of a lives system was inspired by the CRYPTID datapack, but no code or text was copied. Required on both client and
-server (`neoforge.mods.toml`). Decisions, test results and pending items: `NOTES.md`. The page for players: `README.md`.
+server (`neoforge.mods.toml`). Mod icon: `src/main/resources/logo.png` (the lives-counter heart sprite enlarged 12x on grey `#8B8B8B`, `logoFile` in `neoforge.mods.toml`). Decisions, test results and pending items: `NOTES.md`. The page for players: `README.md`.
 Build: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew build`.
 
 ## Specification (current)
