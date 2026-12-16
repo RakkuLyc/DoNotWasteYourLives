@@ -807,3 +807,8 @@ Tests: `./gradlew test runGameTestServer`: 64 JUnit (3 new: bottom row always fu
 the distribution test over 4000 labs: counts {4=792, 5=802, 6=788, 7=873, 8=745}, shares iron 56.8% / gold 28.7% / diamond 14.5%). The real client was not used for this (data and logic covered by the server tests).
 Not tested: the look of the wall and the furnaces in a real generated lab (not looked at in the game); the ore wall is not in `runSmokeWorldgenClient`'s checks (it counts chests and Hearts).
 Pending from the author: the iron blocks are placeholders, the real blocks are drawn by weight (iron/gold/diamond); say if the wall should be something else. The old marker list had `(15,3,17)` and `(20,3,17)` as cave air above the old ends; now `(15,2,17)` and `(20,2,17)` hold the furnaces.
+
+## 2026-12-15 — Pushed; dev tool `runPlayBunkerClient`
+The branch `cleanup/2026-12` was pushed to GitHub (12 commits, `0dc24ee..62ab7bc`) after the author approved the ore wall (and steps A, B, C).
+New dev tool `./gradlew runPlayBunkerClient` (`ClientPlayWorld` with `-Ddnwyl.play.bunker=true`, task `playBunkerClient` in `build.gradle`; not in the JAR): creative world `bunker-play<time>` in `run/play`, terrain levelled with the ground at the template's ground layer (file y 19), the bare bunker placed with `/place template` (36 empty chest markers), the player in front of the entrance trench (file x 15, z -4).
+First run: the log printed `ground y=66, ORIGIN = 4 47 17` (world = origin + file cell). Opened for the author to edit the bunker; changes to be read from the saved world like the lab's ore wall. Not part of any test.
