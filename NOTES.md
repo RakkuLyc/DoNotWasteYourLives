@@ -791,3 +791,7 @@ Real client run of this exact state: NOT done. `runSmokeRelocationClient` was st
   (2 diamond, 3 emerald, 2 enchanted book, 1 ender pearl, 1 netherite scrap, 2 golden apple, 2 bottle o' enchanting, 4 Glorified Hearts in 4 bunkers). No totem or netherite ingot appeared in those 28 chests (expected: about 11% of bunkers).
   The test's chest log now prints the item names (`ClientBunkerSmokeTest`).
 - Not tested: the items inside a chest opened in the GUI by hand; the Forge 1.20.1 edition (pending, together with the lab port).
+
+## 2026-12-15 — Decision (author): open the real client only when really necessary
+Project rule 3 in `CLAUDE.md` rewritten. `./gradlew test runGameTestServer` always; the real client only for what can only be judged by looking at the running game (screen, key, how a building sits in the terrain, real world generation). Loot tables, weights, numbers, configuration and placement maths are covered by the server tests and do not need it. Never repeat a passed test in the client; ask first if in doubt.
+The author also approved steps B and C of the bunker v2 integration (same day).
