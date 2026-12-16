@@ -118,6 +118,14 @@ public final class BunkerGameTests {
             check(helper, st.getValue(ChestBlock.FACING) == spot.facing(), "spot " + spot.pos() + " faces " + spot.facing() + " in the data and "
                 + st.getValue(ChestBlock.FACING) + " in the file");
         }
+        // the ore wall: 10 markers, free cells in the file (the ore comes from the processor), none of them a chest spot
+        check(helper, proc.oreMarkers().size() == 10, "ore markers in the data: " + proc.oreMarkers().size());
+        for (BlockPos m : proc.oreMarkers()) {
+            check(helper, !markers.containsKey(m), "ore marker " + m + " is also a chest spot");
+            BlockState cell = t.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.CAVE_AIR).stream().anyMatch(i -> i.pos().equals(m))
+                ? Blocks.CAVE_AIR.defaultBlockState() : Blocks.STONE.defaultBlockState();
+            check(helper, cell.is(Blocks.CAVE_AIR), "ore marker " + m + " is not a free cell (cave air) in the file");
+        }
         helper.succeed();
     }
 
@@ -305,6 +313,13 @@ public final class BunkerGameTests {
                         check(helper, level.getBlockEntity(world) == null, where + ": undrawn spot " + world + " kept a block entity");
                     }
                 }
+                // the ore wall: always all 10 markers, each one the block the plan says (the bunker also has decorative metal blocks, so no count of the whole box)
+                check(helper, plan.ores().size() == 10 && plan.ores().stream().allMatch(java.util.Optional::isPresent), where + ": the plan does not hold 10 ores");
+                for (int m = 0; m < proc.oreMarkers().size(); m++) {
+                    BlockPos world = origin.offset(StructureTemplate.calculateRelativePosition(rot, proc.oreMarkers().get(m)));
+                    check(helper, level.getBlockState(world).is(plan.ores().get(m).orElseThrow()), where + ": ore marker " + m + " at " + world + " is "
+                        + level.getBlockState(world) + ", planned " + plan.ores().get(m).orElseThrow());
+                }
                 totalChests += found.size();
             }
         }
@@ -318,6 +333,7 @@ public final class BunkerGameTests {
         LabSpotsProcessor proc = spots(helper);
         int[] counts = new int[16];
         int[] used = new int[proc.spots().size()];
+        Map<net.minecraft.world.level.block.Block, Integer> oreCount = new HashMap<>();
         for (int i = 0; i < 6000; i++) {
             LabSpotsProcessor.Plan plan = proc.plan(new BlockPos(i * 37 - 90000, 0, i * 91 + 5));
             counts[plan.chests().size()]++;
@@ -327,7 +343,18 @@ public final class BunkerGameTests {
                 hearts += c.heart() ? 1 : 0;
             }
             check(helper, hearts == 1, "plan " + i + " has " + hearts + " Glorified chests");
+            check(helper, plan.ores().size() == 10 && plan.ores().stream().allMatch(java.util.Optional::isPresent), "plan " + i + " does not hold 10 ores");
+            for (java.util.Optional<net.minecraft.world.level.block.Block> o : plan.ores()) {
+                oreCount.merge(o.orElseThrow(), 1, Integer::sum);
+            }
         }
+        double oreTotal = oreCount.values().stream().mapToInt(Integer::intValue).sum();
+        double ironShare = oreCount.getOrDefault(Blocks.IRON_BLOCK, 0) / oreTotal;
+        double goldShare = oreCount.getOrDefault(Blocks.GOLD_BLOCK, 0) / oreTotal;
+        double diamondShare = oreCount.getOrDefault(Blocks.DIAMOND_BLOCK, 0) / oreTotal;
+        LOG.info("[BUNKER] ore shares over 6000 plans: iron {} gold {} diamond {}", ironShare, goldShare, diamondShare);
+        check(helper, Math.abs(ironShare - 50 / 175.0) < 0.02 && Math.abs(goldShare - 100 / 175.0) < 0.02 && Math.abs(diamondShare - 25 / 175.0) < 0.02,
+            "ore shares " + ironShare + " / " + goldShare + " / " + diamondShare + ", wanted 0.286 / 0.571 / 0.143 (iron 50, gold 100, diamond 25)");
         for (int n = 0; n < 16; n++) {
             check(helper, (n >= 4) == (counts[n] > 0), "chest count " + n + " came out " + counts[n] + " times");
             if (n >= 4) {

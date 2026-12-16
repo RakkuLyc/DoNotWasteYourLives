@@ -298,6 +298,72 @@
           ],
           "facing": "east"
         }
+      ],
+      "ore_markers": [
+        [
+          26,
+          2,
+          11
+        ],
+        [
+          27,
+          2,
+          11
+        ],
+        [
+          28,
+          2,
+          11
+        ],
+        [
+          29,
+          2,
+          11
+        ],
+        [
+          30,
+          2,
+          11
+        ],
+        [
+          26,
+          3,
+          11
+        ],
+        [
+          27,
+          3,
+          11
+        ],
+        [
+          28,
+          3,
+          11
+        ],
+        [
+          29,
+          3,
+          11
+        ],
+        [
+          30,
+          3,
+          11
+        ]
+      ],
+      "ores": [
+        {
+          "block": "minecraft:iron_block",
+          "weight": 50
+        },
+        {
+          "block": "minecraft:gold_block",
+          "weight": 100
+        },
+        {
+          "block": "minecraft:diamond_block",
+          "weight": 25
+        }
       ]
     }
   ]

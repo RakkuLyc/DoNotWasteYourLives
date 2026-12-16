@@ -156,10 +156,10 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
 
 ### Underground Bunker (`underground_bunker`)
 - A conserved two-floor military/sci-fi bunker (vanilla structure template `data/donotwasteyourlives/structure/underground_bunker.nbt`, 32x27x44,
-  DataVersion 3955, front towards -Z, file layer 19 = world ground level; sha256 `0e496e5b...` = the file the structure kit generates, never edited by hand).
+  DataVersion 3955, front towards -Z, file layer 19 = world ground level; sha256 `f4535b5f...`: the structure kit's file `0e496e5b...` with the author's edits of 2026-12-15, see below).
   Entrance: a trench and a ramp (file z 0..9) to an armoured door; the bunker body is z 10..43. Lower hall (floor y=1, a dark macabre hall) and upper floor (floor y=11, rooms),
   concrete slab y=17; above it nothing is recorded (the terrain covers it; 6 vents and the antenna mast come up to 1 block over the ground). Iron doors are closed (lever
-  in the corridor, button in the room). Gold, emerald, diamond and amethyst blocks in the hall are decoration, not markers. No chest or barrel is part of the design:
+  in the corridor, button in the room). Gold, emerald, diamond and amethyst blocks in the hall are decoration, not markers (the emerald pillar at file x 30, y 2-3 stands at z=12). No chest or barrel is part of the design:
   the 36 chests in the file are MARKERS (below); furnaces, smokers, a dropper, brewing stands and a decorated pot remain as decoration.
 - Natural generation: structure `donotwasteyourlives:underground_bunker` of type `donotwasteyourlives:adapted_jigsaw` (`worldgen/AdaptedJigsawStructure`):
   it wraps an inline `minecraft:jigsaw` (`delegate`: one `single_pool_element`, rigid, random rotation, `project_start_to_heightmap WORLD_SURFACE_WG`,
@@ -178,6 +178,8 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
   (with no block entity); without that option (the lab) undrawn spots keep what the template has. The draw uses a seed taken only from the placement position, so every chunk of the bunker agrees.
 - Bunker loot (two tables): a chest that holds the Glorified Heart uses `donotwasteyourlives:chests/underground_bunker_glorified` (exactly **1 Glorified Heart** plus one roll of the common table, by reference);
   every other chest uses `donotwasteyourlives:chests/underground_bunker` (the common table, approved by the author 2026-12-15): the laboratory's table (2-4 stacks by weight) with higher weights for the rare items and new items, total weight **238**. Raised from the lab: golden apple 4 (lab 1), bottle o' enchanting 4 (1), emerald 4 (1), gold ingot 5 (2), iron ingot 8 (5), golden carrot 4 (3), name tag 2 (1). New: diamond 4 (1-2), enchanted book 4 (a book with `enchant_with_levels` 20-30, `#minecraft:on_random_loot`), ender pearl 3 (1-2), netherite scrap 2, netherite ingot 1, **totem of undying 1**. Plus a separate roll of **2% per chest** for one enchanted golden apple (the lab has 0.5%). Per bunker (4-15 chests, mean 9.5) the chance of at least one is about: diamond, enchanted book, golden apple 37%, ender pearl 30%, netherite scrap 21%, netherite ingot 11%, totem 11%, enchanted golden apple 17% (calculated). A totem cancels a death and the mod then charges no life, so it works as an extra life (author knows, accepted).
+- Ore wall: the same processor also holds 10 ore markers (`ore_markers`: lower hall, file x 26-30, y 2-3, z 11; two rows of 5; the cells are cave air in the file) and `ores`, and **all 10 are always placed** (no `min_ores`/`max_ores`, author decision 2026-12-15). Each becomes a block by weight, **iron 50, gold 100, diamond 25** (28.6% / 57.1% / 14.3%: here gold is the common one, the opposite of the laboratory's 100/50/25; measured over 6000 plans: 28.6 / 57.2 / 14.2).
+- Template edits by the author (2026-12-15, in the play world): the wither skeleton skulls at (22,4,42) and (24,4,42) were removed, those at (10,4,16) and (18,3,25) became plain skeleton skulls (the first also turned, rotation 14 -> 6), and the emerald pillar moved back one block to make room for the wall.
 - `/place structure donotwasteyourlives:underground_bunker` places the real thing (with terrain pad and chests); `/place template` places the bare building with the 36 empty chest markers.
 
 ### Rarity setting (`configurable_spread`)
