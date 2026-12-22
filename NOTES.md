@@ -893,3 +893,6 @@ Translated: the Portuguese comments left in both editions (mostly the Forge port
 - A player revived on the death screen keeps getting the "LAST LIFE" message.
 Tests: `fakePlayerCannotUseTheGlorifiedHeart` failed before the change; after it, NeoForge 58 and Forge 63 GameTests, 64 JUnit each.
 
+
+## 2026-12-22 — History rewritten so that the repository is entirely in English (author decision)
+The first 38 commits were merged into one and the remaining Portuguese was translated in every later version; the old Forge 1.0.0 files are not in the new history (the port enters as 1.1.0). Commit ids cited above belong to the old history, kept in a local backup.
