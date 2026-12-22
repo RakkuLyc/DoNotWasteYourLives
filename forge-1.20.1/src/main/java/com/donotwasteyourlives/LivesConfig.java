@@ -61,6 +61,18 @@ public final class LivesConfig {
     // workers, or be interrupted by a delayed file notification.
     private static final ThreadLocal<Spacing> simulation = new ThreadLocal<>();
 
+    // Same idea for the lives. A reload empties Forge's config before refilling it, and ConfigValue.get()
+    // caches whatever it reads meanwhile: a transient default maxLives would permanently cut players.
+    // So the pair is published from a complete, valid file, and then kept current by the setters.
+    // It is null until the first such read, and Forge's values are used meanwhile.
+    private record Lives(int starting, int max) {}
+    private static volatile Lives lives;
+
+    private static Lives lives() {
+        Lives current = lives;
+        return current != null ? current : new Lives(STARTING_LIVES.get(), CAP_LIVES.get());
+    }
+
     public static Spacing spacing() {
         Spacing local = simulation.get();
         return local == null ? spacing : local;
@@ -70,12 +82,13 @@ public final class LivesConfig {
 
     /** Cap on lives: nobody goes past it. */
     public static int maxLives() {
-        return CAP_LIVES.get();
+        return lives().max();
     }
 
     /** Starting lives of a new player (never above the cap). */
     public static int startingLives() {
-        return LivesMath.effectiveStart(STARTING_LIVES.get(), CAP_LIVES.get());
+        Lives current = lives();
+        return LivesMath.effectiveStart(current.starting(), current.max());
     }
 
     /** Side of the laboratory's square, in blocks. */
@@ -90,7 +103,7 @@ public final class LivesConfig {
 
     /** The stored startingLives, NOT capped by maxLives (the screen must show and keep what the file says). */
     public static int rawStartingLives() {
-        return STARTING_LIVES.get();
+        return lives().starting();
     }
 
     /** The stored chance as a double (the float getter would turn 0.05 into 0.0500000007 if written back). */
@@ -103,12 +116,19 @@ public final class LivesConfig {
     }
 
     // Forge file-backed setters can auto-save immediately.
-    public static void setStartingLives(int v) {
-        STARTING_LIVES.set(clamp(v, MIN_LIVES, MAX_LIVES));
+    // Synchronized like CommonConfigReload.check(), so an older file read cannot overwrite a new value.
+    public static synchronized void setStartingLives(int v) {
+        int next = clamp(v, MIN_LIVES, MAX_LIVES);
+        STARTING_LIVES.set(next);
+        Lives current = lives;
+        if (current != null) lives = new Lives(next, current.max());
     }
 
-    public static void setMaxLives(int v) {
-        CAP_LIVES.set(clamp(v, MIN_LIVES, MAX_LIVES));
+    public static synchronized void setMaxLives(int v) {
+        int next = clamp(v, MIN_LIVES, MAX_LIVES);
+        CAP_LIVES.set(next);
+        Lives current = lives;
+        if (current != null) lives = new Lives(current.starting(), next);
     }
 
     public static void setHeartChestChance(double v) {
@@ -129,6 +149,10 @@ public final class LivesConfig {
 
     private static Spacing checkedSpacing(int lab, int bunker) {
         return new Spacing(clamp(lab, MIN_SPACING, MAX_SPACING), clamp(bunker, MIN_SPACING, MAX_SPACING));
+    }
+
+    static void loadLives(int starting, int max) {
+        lives = new Lives(starting, max);
     }
 
     static void loadSpacing(int labBlocks, int bunkerBlocks) {

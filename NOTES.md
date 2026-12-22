@@ -878,3 +878,9 @@ A player revived on the death screen still gets the "LAST LIFE" message on respa
 
 Tests: NeoForge `test` 64 JUnit, `runGameTestServer` 57; Forge 64 JUnit, 56 GameTests. All pass. Not tested in the real client (server logic only).
 
+## 2026-12-22 — Forge 1.20.1: a config reload could cut players' lives
+Reproduced on Forge 47.4.22 with `maxLives=10`: while the file was rewritten over and over (one-byte edits of `heartChestChance` 15 to 35 ms apart, server at 20 TPS), real players were cut to 5 lives (3 cuts in 3,927 edits). With edits 100 to 150 ms apart there was no cut, so a single hand edit is unlikely to trigger it, but not ruled out.
+Cause: a reload empties Forge's config and refills it; `ConfigValue.get()` in between returns the default 5 and caches it, and `ServerEvents.onServerTick` then cuts for good. `CommonConfigReload` also always loaded a second time (`parsed.equals(file)` never matches).
+Fix: starting and maximum lives are an immutable snapshot published only from a complete, valid file (and by the setters); the values are compared with `valueMap()`; the file is decoded leniently like NightConfig does (a non-UTF-8 byte in a comment no longer hides an edit). After the fix, the same stress: 0 cuts in 3,464 edits. Tests: `ConfigReloadGameTests` (6); Forge 64 JUnit and 62 GameTests pass, three runs.
+Left open: `heartChestChance` can still read its default during a reload (one loot roll); if Forge's own watcher reads a half-written file it may reset the file to defaults (from reading the bytecode, not reproduced); the Apply button of the settings screen was not tested in the real client. NeoForge 21.1 swaps in a new config object on reload instead of refilling the old one (bytecode reading, not tested), so it was not changed.
+
