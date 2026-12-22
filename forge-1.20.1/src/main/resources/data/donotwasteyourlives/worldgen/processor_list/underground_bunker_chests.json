@@ -1,0 +1,370 @@
+{
+  "processors": [
+    {
+      "processor_type": "donotwasteyourlives:lab_spots",
+      "loot_table": "donotwasteyourlives:chests/underground_bunker",
+      "heart_loot_table": "donotwasteyourlives:chests/underground_bunker_glorified",
+      "min_chests": 4,
+      "max_chests": 15,
+      "min_hearts": 1,
+      "max_hearts": 1,
+      "unchosen_become": "minecraft:cave_air",
+      "chests": [
+        {
+          "pos": [
+            1,
+            2,
+            11
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            30,
+            2,
+            14
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            2,
+            2,
+            17
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            30,
+            2,
+            24
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            18,
+            2,
+            42
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            27,
+            2,
+            42
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            14,
+            3,
+            12
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            15,
+            3,
+            12
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            16,
+            3,
+            12
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            17,
+            3,
+            12
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            18,
+            3,
+            24
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            12,
+            3,
+            25
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            12,
+            3,
+            27
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            19,
+            3,
+            27
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            25,
+            7,
+            42
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            29,
+            12,
+            20
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            26,
+            12,
+            24
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            18,
+            12,
+            25
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            26,
+            12,
+            25
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            13,
+            12,
+            31
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            13,
+            12,
+            32
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            18,
+            12,
+            32
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            23,
+            12,
+            32
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            13,
+            12,
+            34
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            25,
+            12,
+            34
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            13,
+            12,
+            35
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            18,
+            12,
+            35
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            23,
+            12,
+            35
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            25,
+            12,
+            35
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            19,
+            12,
+            36
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            20,
+            12,
+            36
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            21,
+            12,
+            36
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            22,
+            12,
+            36
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            13,
+            12,
+            38
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            13,
+            12,
+            39
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            27,
+            12,
+            40
+          ],
+          "facing": "east"
+        }
+      ],
+      "ore_markers": [
+        [
+          26,
+          2,
+          11
+        ],
+        [
+          27,
+          2,
+          11
+        ],
+        [
+          28,
+          2,
+          11
+        ],
+        [
+          29,
+          2,
+          11
+        ],
+        [
+          30,
+          2,
+          11
+        ],
+        [
+          26,
+          3,
+          11
+        ],
+        [
+          27,
+          3,
+          11
+        ],
+        [
+          28,
+          3,
+          11
+        ],
+        [
+          29,
+          3,
+          11
+        ],
+        [
+          30,
+          3,
+          11
+        ]
+      ],
+      "ores": [
+        {
+          "block": "minecraft:iron_block",
+          "weight": 50
+        },
+        {
+          "block": "minecraft:gold_block",
+          "weight": 100
+        },
+        {
+          "block": "minecraft:diamond_block",
+          "weight": 25
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "structures": [
+    {
+      "structure": "donotwasteyourlives:abandoned_lab",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "donotwasteyourlives:configurable_spread",
+    "source": "lab",
+    "salt": 1884520731,
+    "exclusion_zone": {
+      "other_set": "donotwasteyourlives:underground_bunker",
+      "chunk_count": 4
+    }
+  }
+}

@@ -1,0 +1,61 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = mod_version
+group = mod_group_id
+base.archivesName = "${mod_id}-forge-${minecraft_version}"
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+// Server tests use a disposable world and do not go into the JAR.
+if (gradle.startParameter.taskNames.any { it.endsWith('runGameTestServer') }) {
+    sourceSets.main.java.srcDir 'src/gametest/java'
+    sourceSets.main.resources.srcDir 'src/gametest/resources'
+}
+
+if (project.hasProperty("smoke")) sourceSets.main.java.srcDir "src/smoke/java"
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            mods {
+                "${mod_id}" { source sourceSets.main }
+            }
+        }
+        client {
+            if (project.hasProperty("smoke")) {
+                workingDirectory project.file("run/smoke")
+                property "dnwyl.smoke", "true"
+            }
+        }
+        server { args '--nogui' }
+        gameTestServer {
+            workingDirectory project.file('run/gametest')
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+    }
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+}
+
+processResources {
+    def fields = [minecraft_version: minecraft_version, mod_id: mod_id,
+                  mod_name: mod_name, mod_version: mod_version, forge_version: forge_version]
+    inputs.properties fields
+    filesMatching('META-INF/mods.toml') { expand fields }
+}
+
+jar {
+    exclude '**/gametest/**', '**/structures/empty.nbt'
+    finalizedBy 'reobfJar'
+}
+test { useJUnitPlatform() }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

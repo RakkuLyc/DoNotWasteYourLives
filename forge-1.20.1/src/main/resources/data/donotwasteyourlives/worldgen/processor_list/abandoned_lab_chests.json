@@ -1,0 +1,2154 @@
+{
+  "processors": [
+    {
+      "processor_type": "donotwasteyourlives:lab_biome",
+      "keep_min": [
+        4,
+        0,
+        8
+      ],
+      "keep_max": [
+        37,
+        22,
+        33
+      ],
+      "center": [
+        21,
+        7,
+        20
+      ],
+      "palettes": [
+        {
+          "name": "snowy",
+          "biomes": "#forge:is_snowy",
+          "rules": [
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:snow_block"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:snow_block"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:podzol"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:snow_block"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:vine"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_carpet"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:snow"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:snow"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:fern"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:snow"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:dead_bush"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:snow"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:snow"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:snow"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "badlands",
+          "biomes": "#minecraft:is_badlands",
+          "rules": [
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:red_sand"
+                  },
+                  "weight": 4
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:terracotta"
+                  },
+                  "weight": 2
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:orange_terracotta"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:coarse_dirt"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:red_sand"
+                  },
+                  "weight": 3
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:terracotta"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:terracotta"
+                  },
+                  "weight": 2
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:orange_terracotta"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:podzol"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:red_sand"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:vine"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_carpet"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:fern"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:dead_bush"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "desert",
+          "biomes": "#forge:is_desert",
+          "rules": [
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:sand"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:coarse_dirt"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:sand"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:sand"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:podzol"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:sand"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:vine"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_carpet"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:fern"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:dead_bush"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "cherry",
+          "biomes": [
+            "minecraft:cherry_grove"
+          ],
+          "rules": [
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:pink_petals"
+                  },
+                  "weight": 3
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:grass"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:fern"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:pink_petals"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:vine"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "mushroom",
+          "biomes": "#forge:is_mushroom",
+          "rules": [
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:mycelium"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:mycelium"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:podzol"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:mycelium"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:coarse_dirt"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:mycelium"
+                  },
+                  "weight": 3
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:coarse_dirt"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:vine"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_carpet"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:brown_mushroom"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:red_mushroom"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 2
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:fern"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:brown_mushroom"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:red_mushroom"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 2
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:dead_bush"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:brown_mushroom"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:red_mushroom"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 2
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "swamp",
+          "biomes": "#forge:is_swamp",
+          "rules": [
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:mud"
+                  },
+                  "weight": 2
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:grass_block"
+                  },
+                  "weight": 2
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:coarse_dirt"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:mud"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:podzol"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:mud"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:gravel"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:mud"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:gravel"
+                  },
+                  "weight": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "jungle",
+          "biomes": "#minecraft:is_jungle",
+          "rules": [
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:coarse_dirt"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:moss_block"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:grass_block"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:podzol"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:moss_block"
+                  },
+                  "weight": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "savanna",
+          "biomes": "#minecraft:is_savanna",
+          "rules": [
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:grass_block"
+                  },
+                  "weight": 5
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:coarse_dirt"
+                  },
+                  "weight": 3
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:coarse_dirt"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:podzol"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:coarse_dirt"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:vine"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_carpet"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:fern"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:grass"
+                  },
+                  "weight": 2
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:dead_bush"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "taiga",
+          "biomes": "#minecraft:is_taiga",
+          "rules": [
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:podzol"
+                  },
+                  "weight": 3
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:grass_block"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:coarse_dirt"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:vine"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "stony",
+          "biomes": [
+            "minecraft:stony_peaks",
+            "minecraft:windswept_hills",
+            "minecraft:windswept_gravelly_hills",
+            "minecraft:windswept_forest"
+          ],
+          "rules": [
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:stone"
+                  },
+                  "weight": 3
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:gravel"
+                  },
+                  "weight": 2
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:cobblestone"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:coarse_dirt"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:gravel"
+                  },
+                  "weight": 2
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:coarse_dirt"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_block"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:mossy_cobblestone"
+                  },
+                  "weight": 1
+                },
+                {
+                  "state": {
+                    "Name": "minecraft:stone"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:podzol"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:gravel"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:vine"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:moss_carpet"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:grass"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:fern"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:block_match",
+                "block": "minecraft:dead_bush"
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:tall_grass",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "lower"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            },
+            {
+              "from": {
+                "predicate_type": "minecraft:blockstate_match",
+                "block_state": {
+                  "Name": "minecraft:large_fern",
+                  "Properties": {
+                    "half": "upper"
+                  }
+                }
+              },
+              "to": [
+                {
+                  "state": {
+                    "Name": "minecraft:air"
+                  },
+                  "weight": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "processor_type": "donotwasteyourlives:lab_spots",
+      "loot_table": "donotwasteyourlives:chests/abandoned_lab",
+      "heart_loot_table": "donotwasteyourlives:chests/abandoned_lab_heart",
+      "min_chests": 7,
+      "max_chests": 25,
+      "min_hearts": 1,
+      "max_hearts": 2,
+      "chests": [
+        {
+          "pos": [
+            5,
+            2,
+            16
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            5,
+            2,
+            21
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            5,
+            2,
+            26
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            8,
+            2,
+            26
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            8,
+            2,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            13,
+            2,
+            16
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            13,
+            2,
+            21
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            14,
+            2,
+            26
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            14,
+            2,
+            27
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            28,
+            2,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            34,
+            2,
+            16
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            35,
+            2,
+            16
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            36,
+            2,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            29,
+            5,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            30,
+            5,
+            16
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            30,
+            5,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            32,
+            5,
+            16
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            33,
+            5,
+            16
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            33,
+            5,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            35,
+            5,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            5,
+            8,
+            10
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            5,
+            8,
+            11
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            5,
+            8,
+            22
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            7,
+            8,
+            16
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            10,
+            8,
+            25
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            11,
+            8,
+            9
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            11,
+            8,
+            10
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            11,
+            8,
+            14
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            11,
+            8,
+            21
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            11,
+            8,
+            25
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            13,
+            8,
+            21
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            13,
+            8,
+            30
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            26,
+            8,
+            14
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            31,
+            8,
+            2
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            31,
+            8,
+            3
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            31,
+            8,
+            4
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            31,
+            8,
+            9
+          ],
+          "facing": "south"
+        },
+        {
+          "pos": [
+            32,
+            8,
+            10
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            32,
+            8,
+            16
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            36,
+            8,
+            26
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            28,
+            9,
+            14
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            5,
+            10,
+            28
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            11,
+            10,
+            28
+          ],
+          "facing": "west"
+        },
+        {
+          "pos": [
+            28,
+            10,
+            15
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            28,
+            10,
+            16
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            29,
+            10,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            30,
+            10,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            31,
+            10,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            32,
+            10,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            33,
+            10,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            34,
+            10,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            35,
+            10,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            36,
+            10,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            5,
+            11,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            10,
+            11,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            11,
+            11,
+            30
+          ],
+          "facing": "north"
+        },
+        {
+          "pos": [
+            34,
+            11,
+            10
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            34,
+            11,
+            11
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            34,
+            11,
+            12
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            34,
+            11,
+            13
+          ],
+          "facing": "east"
+        },
+        {
+          "pos": [
+            34,
+            11,
+            14
+          ],
+          "facing": "east"
+        }
+      ],
+      "ore_markers": [
+        [
+          16,
+          2,
+          17
+        ],
+        [
+          17,
+          2,
+          17
+        ],
+        [
+          18,
+          2,
+          17
+        ],
+        [
+          19,
+          2,
+          17
+        ],
+        [
+          16,
+          3,
+          17
+        ],
+        [
+          17,
+          3,
+          17
+        ],
+        [
+          18,
+          3,
+          17
+        ],
+        [
+          19,
+          3,
+          17
+        ]
+      ],
+      "min_ores": 4,
+      "max_ores": 8,
+      "ores": [
+        {
+          "block": "minecraft:iron_block",
+          "weight": 50
+        },
+        {
+          "block": "minecraft:gold_block",
+          "weight": 100
+        },
+        {
+          "block": "minecraft:diamond_block",
+          "weight": 25
+        }
+      ]
+    }
+  ]
+}

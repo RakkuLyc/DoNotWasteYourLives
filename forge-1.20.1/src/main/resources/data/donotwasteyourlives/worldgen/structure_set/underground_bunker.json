@@ -1,0 +1,13 @@
+{
+  "structures": [
+    {
+      "structure": "donotwasteyourlives:underground_bunker",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "donotwasteyourlives:configurable_spread",
+    "source": "bunker",
+    "salt": 1597730843
+  }
+}
