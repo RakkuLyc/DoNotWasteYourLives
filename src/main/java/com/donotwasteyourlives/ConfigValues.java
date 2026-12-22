@@ -1,6 +1,7 @@
 package com.donotwasteyourlives;
 
 import java.math.BigDecimal;
+import java.util.function.DoubleUnaryOperator;
 
 /** Text rules of the config screen that need no game classes (tested in JUnit): typed numbers and the heart-chance sentence. */
 public final class ConfigValues {
@@ -42,10 +43,27 @@ public final class ConfigValues {
         return BigDecimal.valueOf(percent).movePointLeft(2).doubleValue();
     }
 
-    /** How to say a chance in words. NEVER (0%), ALWAYS (100%), EXACT ("1 in every 20"), ABOUT ("about 1 in every 33"). */
-    public enum ChanceKind { NEVER, ALWAYS, EXACT, ABOUT }
+    /** How to say a chance in words. NEVER (0%), ALWAYS (100%), MOST (over 50%), EXACT ("1 in every 20"), ABOUT ("about 1 in every 33"). */
+    public enum ChanceKind { NEVER, ALWAYS, EXACT, ABOUT, MOST }
 
     public record Chance(ChanceKind kind, long oneIn) {}
+
+    /**
+      * Where an arrow key takes a slider: one pixel at a time until the value really moves in that direction (a single
+      * pixel is usually rounded back to the same value). Returns {@code current} at the end of the slider.
+     */
+    public static double stepSlider(double current, int direction, double pixel,
+                                    DoubleUnaryOperator toSlider, DoubleUnaryOperator fromSlider) {
+        double position = Math.max(0, Math.min(1, toSlider.applyAsDouble(current)));
+        while (direction > 0 ? position < 1 : position > 0) {
+            position = Math.max(0, Math.min(1, position + direction * pixel));
+            double value = fromSlider.applyAsDouble(position);
+            if ((value - current) * direction > 1e-9) {
+                return value;
+            }
+        }
+        return current;
+    }
 
     public static Chance chance(double percent) {
         if (percent <= 0) {
@@ -53,6 +71,9 @@ public final class ConfigValues {
         }
         if (percent >= 100) {
             return new Chance(ChanceKind.ALWAYS, 1);
+        }
+        if (percent > 50) {
+            return new Chance(ChanceKind.MOST, 0); // "1 in every N" rounds to 1 or 2 here and misleads
         }
         double n = 100.0 / percent;
         long rounded = Math.round(n);

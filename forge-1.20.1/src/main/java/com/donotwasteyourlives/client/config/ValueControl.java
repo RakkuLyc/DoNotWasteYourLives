@@ -1,5 +1,6 @@
 package com.donotwasteyourlives.client.config;
 
+import com.donotwasteyourlives.ConfigValues;
 import java.util.List;
 import java.util.function.DoubleFunction;
 import java.util.function.DoubleUnaryOperator;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * One setting of the config screen: name, two captions over the ends of a slider, the slider, a number field and a detail line under them.
@@ -165,6 +167,18 @@ public final class ValueControl {
         @Override
         protected void updateMessage() {
             setMessage(sliderText.apply(shown));
+        }
+
+        @Override
+        public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+            double before = shown;
+            boolean handled = super.keyPressed(keyCode, scanCode, modifiers);
+            if (handled && (keyCode == GLFW.GLFW_KEY_LEFT || keyCode == GLFW.GLFW_KEY_RIGHT)) {
+                double next = ConfigValues.stepSlider(before, keyCode == GLFW.GLFW_KEY_LEFT ? -1 : 1, 1.0 / (width - 8),
+                    toSlider, fromSlider);
+                box.setValue(format.apply(next)); // the field's responder stores it and moves the knob
+            }
+            return handled;
         }
 
         @Override

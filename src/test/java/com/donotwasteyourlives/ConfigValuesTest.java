@@ -31,6 +31,33 @@ class ConfigValuesTest {
     }
 
     @Test
+    void oneArrowPressMovesASliderToTheNextValueInThatDirection() {
+        double pixel = 1.0 / 150;
+        java.util.function.DoubleUnaryOperator toLives = v -> (v - 1) / 14, fromLives = p -> Math.round(1 + p * 14);
+        assertEquals(6, ConfigValues.stepSlider(5, 1, pixel, toLives, fromLives));
+        assertEquals(4, ConfigValues.stepSlider(5, -1, pixel, toLives, fromLives));
+        assertEquals(15, ConfigValues.stepSlider(15, 1, pixel, toLives, fromLives));
+        assertEquals(1, ConfigValues.stepSlider(1, -1, pixel, toLives, fromLives));
+        // steps of 5, starting from a typed value between two steps
+        java.util.function.DoubleUnaryOperator to = v -> v / 100, from = p -> 5 * Math.round(p * 20);
+        assertEquals(65, ConfigValues.stepSlider(63, 1, pixel, to, from));
+        assertEquals(60, ConfigValues.stepSlider(63, -1, pixel, to, from));
+        // the logarithmic rarity scale
+        java.util.function.DoubleUnaryOperator toBlocks = v -> com.donotwasteyourlives.worldgen.SpacingScale.toSlider((int) v),
+            fromBlocks = p -> com.donotwasteyourlives.worldgen.SpacingScale.fromSlider(p);
+        assertEquals(656, ConfigValues.stepSlider(640, 1, pixel, toBlocks, fromBlocks));
+        assertEquals(624, ConfigValues.stepSlider(640, -1, pixel, toBlocks, fromBlocks));
+    }
+
+    @Test
+    void aChanceAboveHalfIsNotDescribedAsOneInN() {
+        assertEquals(new ConfigValues.Chance(ConfigValues.ChanceKind.EXACT, 2), ConfigValues.chance(50));
+        for (double percent : new double[] {50.1, 66.7, 75, 99.9}) {
+            assertEquals(ConfigValues.ChanceKind.MOST, ConfigValues.chance(percent).kind(), "at " + percent + "%");
+        }
+    }
+
+    @Test
     void chanceSentenceCoversTheEdges() {
         assertEquals(new ConfigValues.Chance(ConfigValues.ChanceKind.NEVER, 0), ConfigValues.chance(0));
         assertEquals(new ConfigValues.Chance(ConfigValues.ChanceKind.ALWAYS, 1), ConfigValues.chance(100));

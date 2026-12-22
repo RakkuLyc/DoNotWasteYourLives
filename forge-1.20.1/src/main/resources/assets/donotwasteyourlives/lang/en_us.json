@@ -140,6 +140,7 @@
   "screen.donotwasteyourlives.config.hearts.always": "Every eligible chest contains a Heart (100%).",
   "screen.donotwasteyourlives.config.hearts.exact": "On average, 1 in every %s eligible chests contains a Heart.",
   "screen.donotwasteyourlives.config.hearts.about": "On average, about 1 in every %s eligible chests contains a Heart.",
+  "screen.donotwasteyourlives.config.hearts.most": "Most eligible chests contain a Heart (%s%%).",
   "screen.donotwasteyourlives.config.hearts.legend": "An example, not a prediction: every chest rolls on its own.",
   "screen.donotwasteyourlives.config.hud.x": "Horizontal position",
   "screen.donotwasteyourlives.config.hud.y": "Vertical position",

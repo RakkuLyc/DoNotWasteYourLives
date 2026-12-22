@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -51,7 +50,7 @@ public final class LivesHud {
         if (lives <= 0) {
             color = COLOR_NONE;
         } else if (lives == 1) {
-            float pulse = 0.65f + 0.35f * Mth.sin((mc.level != null ? mc.level.getGameTime() : 0) * 0.3f);
+            float pulse = HudLayout.lastLifePulse(mc.level != null ? mc.level.getGameTime() : 0);
             int alpha = (int) (255 * pulse);
             color = (alpha << 24) | (COLOR_LAST_LIFE & 0x00FFFFFF);
         }

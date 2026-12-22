@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
@@ -33,6 +34,17 @@ public final class DeathLineOverlay {
         event.registerAboveAll(LAYER_ID.getPath(), (gui, g, t, w, h) -> render(g, t));
     }
 
+    /** The clock starts here and not on the first drawing: with the HUD hidden (F1) nothing is drawn. */
+    @EventBusSubscriber(modid = DoNotWasteYourLives.MOD_ID, value = Dist.CLIENT)
+    public static final class Clock {
+        @SubscribeEvent
+        public static void onClientTick(TickEvent.ClientTickEvent event) {
+            if (event.phase == TickEvent.Phase.END && ClientDeathLine.text() != null && ClientDeathLine.startTick() < 0) {
+                ClientDeathLine.setStartTick(Minecraft.getInstance().gui.getGuiTicks());
+            }
+        }
+    }
+
     private static void render(GuiGraphics graphics, float partialTick) {
         Component text = ClientDeathLine.text();
         Minecraft mc = Minecraft.getInstance();
@@ -41,7 +53,7 @@ public final class DeathLineOverlay {
         }
         int nowTick = mc.gui.getGuiTicks();
         if (ClientDeathLine.startTick() < 0) {
-            ClientDeathLine.setStartTick(nowTick);
+            return; // the clock starts on the next client tick
         }
         float age = nowTick - ClientDeathLine.startTick() + partialTick;
         if (age >= FADE_IN + STAY + FADE_OUT) {

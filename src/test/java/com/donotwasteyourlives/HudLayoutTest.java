@@ -107,4 +107,19 @@ class HudLayoutTest {
             assertTrue(json.has("screen.donotwasteyourlives.hud." + name), "missing button " + name);
         }
     }
+
+    @Test
+    void lastLifePulseKeepsPulsingInAnOldWorld() {
+        for (long start : new long[] {0, 1_000_000, 100_000_000}) { // up to thousands of hours of world time
+            float low = 2;
+            float high = -1;
+            for (long time = start; time < start + 22; time++) { // one full pulse takes about 21 ticks
+                float pulse = HudLayout.lastLifePulse(time);
+                low = Math.min(low, pulse);
+                high = Math.max(high, pulse);
+            }
+            assertTrue(low >= 0.29f && high <= 1.01f, "from " + start + ": " + low + " to " + high);
+            assertTrue(high - low > 0.6f, "the pulse froze from tick " + start + ": " + low + " to " + high);
+        }
+    }
 }

@@ -68,6 +68,7 @@ public final class HeartsPage extends ConfigPage {
             case ALWAYS -> Component.translatable(K + "hearts.always");
             case EXACT -> Component.translatable(K + "hearts.exact", c.oneIn());
             case ABOUT -> Component.translatable(K + "hearts.about", c.oneIn());
+            case MOST -> Component.translatable(K + "hearts.most", ConfigValues.formatPercent(percent));
         };
     }
 

@@ -20,6 +20,7 @@ import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -46,6 +47,7 @@ public class ConfigScreen extends Screen {
     private long savedAt = -1;
     private boolean narrow;
     private Button applyButton, cancelButton, defaultsButton;
+    private boolean applyShowsError;
 
     public ConfigScreen(Screen parent) {
         super(Component.translatable(K + "title"));
@@ -188,6 +190,10 @@ public class ConfigScreen extends Screen {
         }
         boolean differs = pages.stream().anyMatch(p -> p.isValid() && p.hasChanges());
         applyButton.active = isValid() && differs;
+        if (applyShowsError == isValid()) { // the tooltip changes only when the validity does, or its delay would restart
+            applyShowsError = !isValid();
+            applyButton.setTooltip(Tooltip.create(Component.translatable(K + (applyShowsError ? "status.invalid" : "apply.tooltip"))));
+        }
         cancelButton.setMessage(hasChanges() ? CommonComponents.GUI_CANCEL : CommonComponents.GUI_BACK);
         defaultsButton.active = !currentPage().isDefault();
     }
@@ -255,6 +261,7 @@ public class ConfigScreen extends Screen {
     @Override
     protected void init() {
         narrow = width < NARROW;
+        applyShowsError = false;
 
         int tabW = (width - 16 - 4 * (pages.size() - 1)) / pages.size();
         for (int i = 0; i < pages.size(); i++) {
@@ -354,9 +361,21 @@ public class ConfigScreen extends Screen {
         }
         int left = defaultsButton.getX() + defaultsButton.getWidth() + 6;
         int right = cancelButton.getX() - 6;
-        int w = font.width(status);
-        if (right - left >= w) {
-            g.drawString(font, status, left + (right - left - w) / 2, height - FOOTER + 11, color, false);
+        // one line, or two when the gap between the buttons is small; if even that does not fit, the Apply tooltip says it
+        int room = right - left;
+        for (String word : status.getString().split(" ")) {
+            if (font.width(word) > room) {
+                return;
+            }
+        }
+        List<FormattedCharSequence> lines = font.split(status, room);
+        if (lines.size() > 2) {
+            return;
+        }
+        int y = height - FOOTER + (lines.size() == 1 ? 11 : 6);
+        for (FormattedCharSequence line : lines) {
+            g.drawString(font, line, left + (room - font.width(line)) / 2, y, color, false);
+            y += 10;
         }
     }
 

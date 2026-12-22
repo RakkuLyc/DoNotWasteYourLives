@@ -896,3 +896,14 @@ Tests: `fakePlayerCannotUseTheGlorifiedHeart` failed before the change; after it
 
 ## 2026-12-22 — History rewritten so that the repository is entirely in English (author decision)
 The first 38 commits were merged into one and the remaining Portuguese was translated in every later version; the old Forge 1.0.0 files are not in the new history (the port enters as 1.1.0). Commit ids cited above belong to the old history, kept in a local backup.
+
+## 2026-12-22 — Release preparation: client and interface bugs (both editions)
+Each of the pure-logic bugs got a test that failed first (3 new JUnit tests, 67 in total).
+- The last-life pulse froze after about 9.5 h of world time (float precision): now computed in double (`HudLayout.lastLifePulse`).
+- A death phrase received with the HUD hidden (F1) played when the HUD came back: its clock now starts on the client tick, not on the first drawing.
+- The Hearts page said "about 1 in every 1" from about 66.7%: above 50% it now says "Most eligible chests contain a Heart (75%)" (author's wording).
+- "Fix the red value to save" was not drawn at GUI width 427: the status may take two lines; the Apply tooltip says it too when it is invalid.
+- Arrow keys did nothing on most sliders (one pixel was less than one value step): one press now goes to the next value.
+Checked in the real client, both editions, with a throw-away script in a copy of the project (not committed): arrows on all 9 sliders, the 75% sentence, the footer at 1280x720, 854x480 and 640x480, F1 for longer than the phrase (nothing appears) and for 40 ticks (the rest shows), and the pulse changing at game time 1,000,000,000.
+Known limit: at GUI width 320 the invalid status does not fit in the footer; the field's red error and the Apply tooltip remain (tooltip text checked on NeoForge only).
+Tests: NeoForge 67 JUnit and 58 GameTests, Forge 67 JUnit and 63 GameTests, all pass.

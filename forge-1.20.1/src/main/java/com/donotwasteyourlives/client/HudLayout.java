@@ -13,6 +13,14 @@ public final class HudLayout {
 
     private HudLayout() {}
 
+    /**
+      * Opacity of the pulsing number on the last life, 0.3 to 1. In double on purpose: the game's sine table takes a
+      * float and stops moving once the world is a few hundred thousand ticks old.
+     */
+    public static float lastLifePulse(long gameTime) {
+        return 0.65f + 0.35f * (float) Math.sin(gameTime * 0.3);
+    }
+
     /** Height of the whole at size {@code scale} (rounded up, so the frame is never smaller than the drawing). */
     public static int elementHeight(double scale) {
         return roundUp(HEART_SIZE * scale);

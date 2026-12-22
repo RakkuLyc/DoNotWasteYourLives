@@ -11,6 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 
 /**
@@ -33,6 +34,14 @@ public final class DeathLineOverlay {
         event.registerAboveAll(LAYER_ID, DeathLineOverlay::render);
     }
 
+    /** The clock starts here and not on the first drawing: with the HUD hidden (F1) nothing is drawn. */
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        if (ClientDeathLine.text() != null && ClientDeathLine.startTick() < 0) {
+            ClientDeathLine.setStartTick(Minecraft.getInstance().gui.getGuiTicks());
+        }
+    }
+
     private static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Component text = ClientDeathLine.text();
         Minecraft mc = Minecraft.getInstance();
@@ -41,7 +50,7 @@ public final class DeathLineOverlay {
         }
         int nowTick = mc.gui.getGuiTicks();
         if (ClientDeathLine.startTick() < 0) {
-            ClientDeathLine.setStartTick(nowTick);
+            return; // the clock starts on the next client tick
         }
         float age = nowTick - ClientDeathLine.startTick() + deltaTracker.getGameTimeDeltaPartialTick(false);
         if (age >= FADE_IN + STAY + FADE_OUT) {
