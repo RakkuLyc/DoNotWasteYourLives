@@ -864,7 +864,7 @@ Tests: `./gradlew test runGameTestServer` 64 JUnit, 51 GameTests pass (the pad t
 - `neoforge.mods.toml`: `logoFile="logo.png"` inside `[[mods]]` (it is a per-mod key, not a top-level one).
 - Tested: `./gradlew build test runGameTestServer` passed; the jar holds `logo.png` (same sha256 as the source file) and the `logoFile` line. NOT tested: how the icon looks in the in-game Mods menu (the real client was not opened).
 
-## 2026-12-22 — Release preparation: gameplay bugs found by the code audit (`RELEASE-AUDIT.md`)
+## 2026-12-22 — Release preparation: gameplay bugs found by the code audit
 Author decisions: fix the gameplay bugs in both editions; hardcore is NOT supported (documented, no code); the Forge 1.20.1 port was committed as it was before any change (branch `release-prep/2026-12`).
 
 Each bug was first reproduced by a new test that failed, then fixed:
@@ -887,4 +887,9 @@ The lab and bunker placement tests (both editions) now clear their area first: s
 
 ## 2026-12-22 — Everything in the repository is in English (author request, before release)
 Translated: the Portuguese comments left in both editions (mostly the Forge port), `forge-1.20.1/NOTES.md`, the accented-vowel test phrase in `LineWrapperTest` and a few quotes in the documents. No behaviour change: the NeoForge jar is entry-by-entry identical to the one built before, the Forge jar differs only in the comment of `META-INF/mods.toml`. The accented vowels in `LineWrapper.VOWELS` are code and stay.
+
+## 2026-12-22 — Author decisions on the open points
+- Machines of other mods (fake players) cannot use the Glorified Heart, in both editions; the use fails and the item is kept. The Heart stays usable by them.
+- A player revived on the death screen keeps getting the "LAST LIFE" message.
+Tests: `fakePlayerCannotUseTheGlorifiedHeart` failed before the change; after it, NeoForge 58 and Forge 63 GameTests, 64 JUnit each.
 

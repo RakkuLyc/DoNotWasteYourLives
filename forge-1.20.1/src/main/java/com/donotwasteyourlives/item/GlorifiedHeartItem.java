@@ -30,6 +30,10 @@ public class GlorifiedHeartItem extends Item {
             // Client: no check (it only knows its own lives); the server decides.
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
+        // machines of other mods (fake players) cannot use it: revived players would be teleported to the machine
+        if (user instanceof net.minecraftforge.common.util.FakePlayer) {
+            return InteractionResultHolder.fail(stack);
+        }
         int livesBefore = LivesManager.getLives(user);
         LivesManager.GroupResult result = LivesManager.restoreGroup(user, user.server.getPlayerList().getPlayers());
         if (!result.any()) {

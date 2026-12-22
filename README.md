@@ -5,7 +5,7 @@ At 0 lives the player is locked in Spectator mode. The world is never deleted.
 **Hardcore worlds are not supported:** there the game itself puts you in Spectator after the first death, however many lives you have left.
 A life is recovered with the **Heart** item (+1 life for whoever uses it), found in structure chests and in the
 **Abandoned Laboratory**. The **Glorified Heart** gives +1 life to every online player and brings back everyone who
-is at 0 lives; it is found in the **Underground Bunker**.
+is at 0 lives; it is found in the **Underground Bunker**. Machines of other mods cannot use it.
 
 **Moving the lives counter:** press `J` (changeable in Controls, "Move lives counter") to open a small screen. Drag the counter
 with the mouse, or pick one of the 8 positions (corners and edge middles); "Reset" returns it to the top left. The position is saved in

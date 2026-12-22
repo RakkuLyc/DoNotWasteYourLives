@@ -147,4 +147,18 @@ public final class RealPlayerGameTests {
         check(helper, stack.isEmpty(), "heart was not consumed");
         helper.succeed();
     }
+
+    @GameTest(template = TEMPLATE)
+    public static void fakePlayerCannotUseTheGlorifiedHeart(GameTestHelper helper) {
+        withPlayers(helper, joined -> {
+            ServerPlayer hurt = join(helper, joined, 1, GameType.SURVIVAL);
+            ServerPlayer machine = FakePlayerFactory.getMinecraft(helper.getLevel());
+            setLives(machine, 1);
+            ItemStack stack = new ItemStack(ModItems.GLORIFIED_HEART.get());
+            machine.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            stack.getItem().use(machine.level(), machine, InteractionHand.MAIN_HAND);
+            check(helper, LivesManager.getLives(hurt) == 1, "a machine gave lives: " + LivesManager.getLives(hurt));
+            check(helper, stack.getCount() == 1, "the Glorified Heart was consumed by a machine");
+        });
+    }
 }
