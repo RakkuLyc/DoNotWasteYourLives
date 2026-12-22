@@ -223,6 +223,10 @@ public final class LabChestGameTests {
                 run++;
                 StructurePlaceSettings probe = new StructurePlaceSettings().setRotation(rotation);
                 BoundingBox box = lab.getBoundingBox(probe, origin);
+                // the test world may have vanilla dungeons (with chests) in this spot: start from empty space
+                for (BlockPos cell : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2);
+                }
                 for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) { // chunk by chunk, like world generation
                     for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
                         ChunkPos chunk = new ChunkPos(cx, cz);
