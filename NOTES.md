@@ -863,3 +863,18 @@ Tests: `./gradlew test runGameTestServer` 64 JUnit, 51 GameTests pass (the pad t
 - History of the choice (same day): first the Heart item on black, then the author compared black / grey / white with the counter heart and the Glorified Heart and picked the counter heart on grey, enlarged to cover more of the background (the counter heart on black almost disappears: its outline is dark).
 - `neoforge.mods.toml`: `logoFile="logo.png"` inside `[[mods]]` (it is a per-mod key, not a top-level one).
 - Tested: `./gradlew build test runGameTestServer` passed; the jar holds `logo.png` (same sha256 as the source file) and the `logoFile` line. NOT tested: how the icon looks in the in-game Mods menu (the real client was not opened).
+
+## 2026-12-22 — Release preparation: gameplay bugs found by the code audit (`RELEASE-AUDIT.md`)
+Author decisions: fix the gameplay bugs in both editions; hardcore is NOT supported (documented, no code); the Forge 1.20.1 port was committed as it was before any change (branch `release-prep/2026-12`).
+
+Each bug was first reproduced by a new test that failed, then fixed:
+- Revived with the Glorified Heart while on the death screen (after waiting one second or more): got 1 life but respawned locked in spectator. Cause: the 20-tick safety net had already switched the dead player to spectator and `revive` did not set the mode of dead players. Now `revive` sets the mode also for dead players.
+- XP duplication: the same safety net made the last death carry the XP over (vanilla keeps the XP of a spectator), on top of the orbs dropped. Now `enforceSpectator` ignores dead players.
+- Fake player (machines of other mods) using a Heart crashed with a `NullPointerException` in `sync`. Now nothing is sent to fake players. Open design question: a machine can also use the Glorified Heart, and revived players are teleported to it.
+- Trial chambers (NeoForge only): the Heart pool was added to the reward tables AND to the sub-tables they pull in, so one vault rolled it up to 3 times (56 of 20,000 openings gave 2 or more). Now only `reward` and `reward_ominous`.
+
+The old GameTest `lastDeathLeavesZeroAndForcesSpectator` posted the respawn event on the dead player object; it now gives it health first, as the real respawn hands over a living player. The vanilla mock player used by the other tests fakes `isSpectator()`, which is why these bugs passed.
+A player revived on the death screen still gets the "LAST LIFE" message on respawn (true: they have 1 life).
+
+Tests: NeoForge `test` 64 JUnit, `runGameTestServer` 57; Forge 64 JUnit, 56 GameTests. All pass. Not tested in the real client (server logic only).
+

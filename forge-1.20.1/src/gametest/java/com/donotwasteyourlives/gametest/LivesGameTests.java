@@ -111,7 +111,8 @@ public final class LivesGameTests {
         ServerPlayer player = player(helper, 1);
         player.kill();
         check(helper, lives(player) == 0, "expected 0 lives, got " + lives(player));
-        // The real respawn calls exactly this; here we simulate the respawn event.
+        // The real respawn hands this event a new, living player; here we simulate both on the same object.
+        player.setHealth(player.getMaxHealth());
         MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(player, false));
         check(helper, mode(player) == GameType.SPECTATOR, "player with 0 lives is " + mode(player));
         check(helper, !ModAttachments.data(player).getBoolean(ModAttachments.MESSAGE_PENDING), "message should have been consumed");

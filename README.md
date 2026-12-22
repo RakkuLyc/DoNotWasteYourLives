@@ -2,6 +2,7 @@
 
 NeoForge 1.21.1 mod: each player has a limited number of lives (config `startingLives`, 1–15, default 5, and `maxLives`, the most anyone can hold, 1–15, default 5; if `startingLives` is above `maxLives` the cap is used). The rarity of the lab and the bunker is also configurable (`labSpacingBlocks`, `bunkerSpacingBlocks`). Edits to `config/donotwasteyourlives-common.toml` apply while the game runs: new chunks follow the new rarity (structures already generated stay), the heart chance applies to the next chest opened, and a lowered `maxLives` cuts players down at once.
 At 0 lives the player is locked in Spectator mode. The world is never deleted.
+**Hardcore worlds are not supported:** there the game itself puts you in Spectator after the first death, however many lives you have left.
 A life is recovered with the **Heart** item (+1 life for whoever uses it), found in structure chests and in the
 **Abandoned Laboratory**. The **Glorified Heart** gives +1 life to every online player and brings back everyone who
 is at 0 lives; it is found in the **Underground Bunker**.

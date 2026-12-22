@@ -30,7 +30,9 @@ public final class ModNetwork {
     }
 
     public static boolean connected(ServerPlayer player) {
-        return player.connection != null && CHANNEL.isRemotePresent(player.connection.connection);
+        // fake players (machines of other mods using an item) have no client and their connection has no channel
+        return !(player instanceof net.minecraftforge.common.util.FakePlayer)
+            && player.connection != null && CHANNEL.isRemotePresent(player.connection.connection);
     }
 
     public static void sendToPlayer(ServerPlayer player, Object message) {

@@ -111,7 +111,8 @@ public final class LivesGameTests {
         ServerPlayer player = player(helper, 1);
         player.kill();
         check(helper, lives(player) == 0, "expected 0 lives, got " + lives(player));
-        // The real respawn calls exactly this; here we simulate the respawn event.
+        // The real respawn hands this event a new, living player; here we simulate both on the same object.
+        player.setHealth(player.getMaxHealth());
         NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(player, false));
         check(helper, mode(player) == GameType.SPECTATOR, "player with 0 lives is " + mode(player));
         check(helper, !player.getData(ModAttachments.MESSAGE_PENDING), "message should have been consumed");
@@ -246,6 +247,28 @@ public final class LivesGameTests {
             int hearts = heartsFrom(helper, chest, opens);
             check(helper, hearts > expected * 0.6 && hearts < expected * 1.4,
                 chest + ": " + hearts + " hearts in " + opens + " openings, expected about " + (int) expected);
+        }
+        helper.succeed();
+    }
+
+    /** A vault's reward table pulls items from sub-tables; only one of them may roll the Heart. */
+    @GameTest(template = TEMPLATE)
+    public static void oneTrialVaultRollsTheHeartOnlyOnce(GameTestHelper helper) {
+        int opens = 20000;
+        double expected = opens * LivesConfig.heartChestChance();
+        for (String chest : new String[] {"chests/trial_chambers/reward", "chests/trial_chambers/reward_ominous"}) {
+            int total = 0;
+            int withSeveral = 0;
+            for (int i = 0; i < opens; i++) {
+                int hearts = heartsFrom(helper, chest, 1);
+                total += hearts;
+                if (hearts > 1) {
+                    withSeveral++;
+                }
+            }
+            check(helper, withSeveral == 0, chest + ": " + withSeveral + " openings gave 2 or more Hearts");
+            check(helper, total > expected * 0.8 && total < expected * 1.2,
+                chest + ": " + total + " hearts in " + opens + " openings, expected about " + (int) expected);
         }
         helper.succeed();
     }

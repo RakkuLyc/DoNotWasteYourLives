@@ -30,9 +30,9 @@ public final class LootEvents {
         chest("shipwreck_treasure"), chest("simple_dungeon"), chest("stronghold_corridor"),
         chest("stronghold_crossing"), chest("stronghold_library"), chest("underwater_ruin_big"),
         chest("woodland_mansion"),
-        chest("trial_chambers/reward"), chest("trial_chambers/reward_rare"), chest("trial_chambers/reward_unique"),
-        chest("trial_chambers/reward_ominous"), chest("trial_chambers/reward_ominous_rare"),
-        chest("trial_chambers/reward_ominous_unique"));
+        // only the two tables the vaults use: the _common/_rare/_unique ones are pulled in by these, and adding the
+        // Heart to them as well would roll it more than once per vault
+        chest("trial_chambers/reward"), chest("trial_chambers/reward_ominous"));
 
     private LootEvents() {}
 

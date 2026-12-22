@@ -106,7 +106,8 @@ public final class LivesManager {
       * The order matters: with 0 lives the mode change event is cancelled, so the life goes up first.
       * Whoever is alive (spectator) is taken near the one who used the item, because a spectator can be inside a
       * wall, in the void or in another dimension and would die again the instant it went back to the normal mode.
-      * Whoever is on the death screen only has the number changed: on respawn, the new life is copied.
+      * Whoever is on the death screen gets the number and the mode changed (on respawn both are copied), but is not
+      * teleported: the respawn places the player.
      */
     public static void revive(ServerPlayer target, ServerPlayer anchor) {
         ModAttachments.data(target).putInt(ModAttachments.LIVES, 1);
@@ -116,19 +117,23 @@ public final class LivesManager {
                     anchor.getYRot(), anchor.getXRot());
             }
             target.resetFallDistance();
-            MinecraftServer server = target.server;
-            GameType mode = server.getDefaultGameType();
-            if (mode == GameType.SPECTATOR) {
-                mode = GameType.SURVIVAL;
-            }
-            target.setGameMode(mode);
         }
+        MinecraftServer server = target.server;
+        GameType mode = server.getDefaultGameType();
+        if (mode == GameType.SPECTATOR) {
+            mode = GameType.SURVIVAL;
+        }
+        target.setGameMode(mode);
         sync(target);
     }
 
-    /** If the player has no lives and is outside spectator, puts them back. */
+    /**
+      * If the player has no lives and is outside spectator, puts them back. Never on the death screen: the game
+      * decides on respawn whether the XP is carried over by looking at the mode of the dead player, and a spectator
+      * keeps it (the XP already dropped would be duplicated). The respawn event applies spectator to the new player.
+     */
     public static void enforceSpectator(ServerPlayer player) {
-        if (isOut(player) && player.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) {
+        if (player.isAlive() && isOut(player) && player.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) {
             player.setGameMode(GameType.SPECTATOR);
         }
     }
