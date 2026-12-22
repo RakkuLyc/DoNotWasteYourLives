@@ -873,7 +873,7 @@ Each bug was first reproduced by a new test that failed, then fixed:
 - Fake player (machines of other mods) using a Heart crashed with a `NullPointerException` in `sync`. Now nothing is sent to fake players. Open design question: a machine can also use the Glorified Heart, and revived players are teleported to it.
 - Trial chambers (NeoForge only): the Heart pool was added to the reward tables AND to the sub-tables they pull in, so one vault rolled it up to 3 times (56 of 20,000 openings gave 2 or more). Now only `reward` and `reward_ominous`.
 
-The old GameTest `lastDeathLeavesZeroAndForcesSpectator` posted the respawn event on the dead player object; it now gives it health first, as the real respawn hands over a living player. The vanilla mock player used by the other tests fakes `isSpectator()`, which is why these bugs passed.
+The old GameTest `lastDeathLeavesZeroAndForcesSpectator` posted the respawn event on the dead player object; it now gives it health first, as the real respawn hands over a living player. No older test covered these cases (the vanilla mock player they use also fakes `isSpectator()`).
 A player revived on the death screen still gets the "LAST LIFE" message on respawn (true: they have 1 life).
 
 Tests: NeoForge `test` 64 JUnit, `runGameTestServer` 57; Forge 64 JUnit, 56 GameTests. All pass. Not tested in the real client (server logic only).
@@ -883,4 +883,4 @@ Reproduced on Forge 47.4.22 with `maxLives=10`: while the file was rewritten ove
 Cause: a reload empties Forge's config and refills it; `ConfigValue.get()` in between returns the default 5 and caches it, and `ServerEvents.onServerTick` then cuts for good. `CommonConfigReload` also always loaded a second time (`parsed.equals(file)` never matches).
 Fix: starting and maximum lives are an immutable snapshot published only from a complete, valid file (and by the setters); the values are compared with `valueMap()`; the file is decoded leniently like NightConfig does (a non-UTF-8 byte in a comment no longer hides an edit). After the fix, the same stress: 0 cuts in 3,464 edits. Tests: `ConfigReloadGameTests` (6); Forge 64 JUnit and 62 GameTests pass, three runs.
 Left open: `heartChestChance` can still read its default during a reload (one loot roll); if Forge's own watcher reads a half-written file it may reset the file to defaults (from reading the bytecode, not reproduced); the Apply button of the settings screen was not tested in the real client. NeoForge 21.1 swaps in a new config object on reload instead of refilling the old one (bytecode reading, not tested), so it was not changed.
-
+The lab and bunker placement tests (both editions) now clear their area first: stray vanilla dungeon chests made the Forge ones fail now and then.

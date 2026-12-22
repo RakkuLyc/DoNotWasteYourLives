@@ -272,6 +272,10 @@ public final class BunkerGameTests {
                 run++;
                 StructurePlaceSettings rot = new StructurePlaceSettings().setRotation(rotation);
                 BoundingBox box = t.getBoundingBox(rot, origin);
+                // the test world may have vanilla dungeons (with chests) in this spot: start from empty space
+                for (BlockPos cell : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    level.setBlock(cell, Blocks.AIR.defaultBlockState(), 2);
+                }
                 for (int cx = box.minX() >> 4; cx <= box.maxX() >> 4; cx++) {
                     for (int cz = box.minZ() >> 4; cz <= box.maxZ() >> 4; cz++) {
                         ChunkPos chunk = new ChunkPos(cx, cz);
