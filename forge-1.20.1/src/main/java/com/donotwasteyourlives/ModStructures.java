@@ -2,6 +2,7 @@ package com.donotwasteyourlives;
 
 import com.donotwasteyourlives.worldgen.AdaptedJigsawStructure;
 import com.donotwasteyourlives.worldgen.ConfigurableSpreadPlacement;
+import com.donotwasteyourlives.worldgen.DrySinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 import com.donotwasteyourlives.worldgen.LabBiomeProcessor;
 import com.donotwasteyourlives.worldgen.LabSpotsProcessor;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
 import net.minecraftforge.registries.DeferredRegister;
 
 /** The mod's structure generation parts: the chest processor, the structure type that levels the terrain and the levelling piece. */
@@ -41,4 +43,9 @@ public final class ModStructures {
         PLACEMENTS.register("configurable_spread", () -> () -> ConfigurableSpreadPlacement.CODEC);
 
     private ModStructures() {}
+
+    public static final DeferredRegister<StructurePoolElementType<?>> POOL_ELEMENTS =
+        DeferredRegister.create(Registries.STRUCTURE_POOL_ELEMENT, DoNotWasteYourLives.MOD_ID);
+    public static final RegistryObject<StructurePoolElementType<DrySinglePoolElement>> DRY_SINGLE_POOL_ELEMENT =
+        POOL_ELEMENTS.register("dry_single_pool_element", () -> () -> DrySinglePoolElement.CODEC);
 }

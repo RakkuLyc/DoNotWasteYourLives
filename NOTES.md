@@ -914,3 +914,10 @@ Measured before the fix on 16 natural bunkers (seed 20261203, NeoForge dedicated
 inside the pad in 4 (up to 24 deep) and in the flat fill in 9 (up to 39 deep).
 Author decision: cap the holes at ground level (not fill them to the bottom, not leave them). New GameTest `terrainPadCapsCarvedColumns` failed first.
 
+## 2026-12-22 — Release preparation: Forge structures generated in water were waterlogged
+Minecraft 1.20.1 keeps the water of the place by default and has no `liquid_settings` in the data: generated under water, all 602 waterloggable blocks of the
+laboratory came out waterlogged (NeoForge: 0). The Forge edition now uses its own pool element, `dry_single_pool_element`, which only turns that off.
+New GameTest `structuresGeneratedInWaterAreNotWaterlogged` in both editions (failed first on Forge; NeoForge is the control).
+Also fixed there: the config reload tests left `maxLives = 13` in the test config file, so the following run failed the login clamp test.
+Structures already generated in a world do not change.
+

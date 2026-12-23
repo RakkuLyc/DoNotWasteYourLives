@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
@@ -520,6 +521,53 @@ public final class BunkerGameTests {
             check(helper, level.getBlockState(new BlockPos(x0, s - 1, z)).is(Blocks.DIRT), "natural " + natural + ": lone hole has no dirt under the grass");
         }
         carvedColumns(level, x0, z, s - 40, depth); // leave nothing behind
+        helper.succeed();
+    }
+
+    /**
+     * A structure generated under water must not soak it up: the waterlogged blocks are only the ones the file itself has, the same as in air.
+     * (NeoForge: {@code liquid_settings} of the structure; Forge 1.20.1 has no such option.)
+     */
+    @GameTest(template = TEMPLATE)
+    public static void structuresGeneratedInWaterAreNotWaterlogged(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var generator = flatGenerator(level, 150);
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        for (String name : new String[] {"abandoned_lab", "underground_bunker"}) {
+            var structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE)
+                .get(ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, name));
+            var start = structure.generate(level.registryAccess(), generator, generator.getBiomeSource(), level.getChunkSource().randomState(),
+                level.getStructureManager(), 1L, new ChunkPos(origin), 0, level, biome -> true);
+            check(helper, start.isValid(), name + " did not generate");
+            var building = start.getPieces().stream()
+                .filter(net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece.class::isInstance).findFirst().orElseThrow();
+            BoundingBox box = building.getBoundingBox();
+            int[] waterlogged = new int[2];
+            int waterloggable = 0;
+            for (int run = 0; run < 2; run++) {
+                BlockState around = run == 0 ? Blocks.AIR.defaultBlockState() : Blocks.WATER.defaultBlockState();
+                for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    level.setBlock(p, around, 2);
+                }
+                building.postProcess(level, level.structureManager(), generator, RandomSource.create(1L), box, new ChunkPos(origin), origin);
+                waterloggable = 0;
+                for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                    BlockState state = level.getBlockState(p);
+                    if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
+                        waterloggable++;
+                        if (state.getValue(BlockStateProperties.WATERLOGGED)) {
+                            waterlogged[run]++;
+                        }
+                    }
+                }
+            }
+            for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+            LOG.info("[WATER] {}: {} waterloggable blocks, waterlogged in air {}, in water {}", name, waterloggable, waterlogged[0], waterlogged[1]);
+            check(helper, waterloggable > 100, name + ": only " + waterloggable + " waterloggable blocks, the test proves nothing");
+            check(helper, waterlogged[1] == waterlogged[0], name + ": " + waterlogged[1] + " waterlogged blocks in water, " + waterlogged[0] + " in air");
+        }
         helper.succeed();
     }
 

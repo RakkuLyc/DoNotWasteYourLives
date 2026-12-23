@@ -24,6 +24,7 @@ public final class DoNotWasteYourLives {
         ModStructures.TYPES.register(modBus);
         ModStructures.PIECES.register(modBus);
         ModStructures.PLACEMENTS.register(modBus);
+        ModStructures.POOL_ELEMENTS.register(modBus);
         ModNetwork.register();
     }
 }
