@@ -75,3 +75,6 @@ Final evidence (2026-12-18): `./gradlew --offline test build` = BUILD SUCCESSFUL
 
 ## 2026-12-22 — Gameplay bugs fixed (see the root `NOTES.md`)
 The death-screen revive lock did exist: the earlier probe `revivalBeforeRespawn` did not reproduce it (hypothesis: waiting server ticks did not tick that player, so the safety net never ran). `RealPlayerGameTests` now covers it, the XP duplication and the fake-player crash. `runGameTestServer`: 62 tests pass. The config reload bug that could cut lives is fixed too (details in the root `NOTES.md`).
+
+## 2026-12-23 — Release check of the final jar
+Passed on Forge 47.4.22 (dedicated server, two clients, singleplayer) and started with death and respawn on 47.4.28. Details, limits and the jar's SHA-256 are in the root `NOTES.md`.

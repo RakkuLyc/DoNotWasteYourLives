@@ -152,13 +152,9 @@ vanilla-style seeds and food; spacing **40 chunks** ("less rare"); do it now. As
 - The vanilla subtitle is a single line at 2x scale with no wrapping (checked in `Gui.java`).
 
 ## Build / test (always with Java 21)
-- `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew build` -> `build/libs/donotwasteyourlives-1.0.0.jar`
-- `./gradlew test` -> JUnit (tier logic, language file, line wrapping, "Nice." colors).
-- `./gradlew runGameTestServer` -> 20 server tests with a fake player (real death, real `/gamemode`, item, loot, clamp) plus 3 on the lab file (`StructureGameTests`) and 3 on the lab chests (`LabChestGameTests`).
-  Test code lives in `src/gametest` and is NOT in the JAR.
-- `./gradlew runSmokeClient` -> opens the game, creates a throwaway world, dies 5x, takes screenshots in `run/smoke/screenshots`,
-  tries `/gamemode`. Result in the log under `[SMOKE]`. `runSmokeItemClient` does the same for the item; `runSmokeWorldgenClient` finds the naturally generated labs, scans chests and hearts, and tries ocean and hill with `/place structure`; `runSmokeStructureClient` places the bare lab (flattened terrain, real `/place template`), scans the world and shoots 8 cameras into `run/smoke/screenshots/struct_*.png`; `runPlayClient` opens a world for manual play.
-- Mutation testing done (2026-11-26): deliberately breaking the lock and the double-death guard made the right tests fail.
+- `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew build` -> `build/libs/donotwasteyourlives-neoforge-1.21.1-1.0.0.jar`
+- `./gradlew test` -> 67 JUnit tests.
+- `./gradlew runGameTestServer` -> 57 server tests (see "Verification tools" in `CLAUDE.md`).
 
 ## Tested
 - 2026-11-26: `./gradlew clean build runGameTestServer` OK; JAR ~32 KB with no test code.
@@ -944,3 +940,23 @@ Removed (author decision): the one-off client scripts for overlap, lab relocatio
 (NeoForge 60 -> 57 server tests, Forge 65 -> 62). Also an unused method, the unused "off" state of the status light and unused imports. Not done: the GameTest-only
 `withSimulationSpacing` still ships in the Forge jar; duplicated test helpers stay. README and CLAUDE.md now cover the Forge edition; the stale 57/18 block reach
 numbers in CLAUDE.md are now 71/32.
+
+## 2026-12-23 — Release check of the final jars (both editions)
+The NeoForge jar is now named like the Forge one: `donotwasteyourlives-neoforge-1.21.1-1.0.0.jar`.
+
+Jars checked (SHA-256): NeoForge `3eee18761552a13cc6b2ca87daf0028e96025fd139df40df305b833a77be1430`, Forge `869f10c510bbaa4fade46ed2ce15ddd82e922ebaf57b7538b0503657dc13fcba`.
+Setup: dedicated servers and clients made by the official installers in temporary folders (offline names, localhost only), NeoForge 21.1.219 and Forge 47.4.22.
+The clients also loaded a throwaway mod that pressed the keys and buttons for the tests; the servers ran the release jar alone.
+
+Passed in both editions:
+- Both structures are found by `/locate`, generate naturally and with `/place structure`, and their chests carry the loot tables (8 and 18 laboratory chests with 2 Heart chests each; 5 and 14 bunker chests with 1 Glorified Heart chest each).
+- Two players: death, respawn, counter, title and phrase, F1; XP not duplicated; Glorified Heart (restores, is kept when nobody needs it, revives a player on the death screen);
+  lock at 0 lives (`/gamemode` refused, still locked after reconnect and after a server restart, revived and teleported to the user).
+- Heart: +1 life, kept at full lives. `heartChestChance` 1.0 / 0.0 changes what a vanilla chest table drops; the two special tables drop exactly one of their item.
+- `maxLives` edited in the server file applies without a restart. Config screen: the four pages open, a change is written to the file and is still there after a restart;
+  in singleplayer lowering the maximum asks first ("1 life" reads correctly).
+- Both jars also start and pass death and respawn on the newest loaders used by the author (NeoForge 21.1.268, Forge 47.4.28).
+- No error from the mod in any server or client log (Forge's "is not correct. Correcting" lines appear only when a config file is first created).
+
+Not checked on the release jars: the config screen opened by clicking Mods -> Config (the test mod opened it through the registered entry), the `J` screen,
+pressing "Lower to 1", the look of the generated buildings, an existing world first played with an older build.
