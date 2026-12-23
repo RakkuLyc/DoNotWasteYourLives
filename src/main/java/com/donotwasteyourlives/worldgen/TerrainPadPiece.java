@@ -103,8 +103,10 @@ public class TerrainPadPiece extends StructurePiece {
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
                 int top = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, randomState) - 1;
-                int bed = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState) - 1;
                 BlockState topState = level.getBlockState(p.set(x, top, z));
+                // the floor under the water is only needed in wet columns, and asking the generator is the slow part of this piece
+                int bed = topState.getFluidState().isEmpty() ? top
+                    : generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState) - 1;
                 Column column = new Column(x, z, top, bed, topState);
                 columns.add(column);
                 if (topState.getFluidState().isEmpty() && !topState.is(BlockTags.LEAVES) && !topState.is(BlockTags.LOGS)
