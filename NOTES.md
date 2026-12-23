@@ -925,3 +925,11 @@ Structures already generated in a world do not change.
 The code and `CLAUDE.md` said a healthy tree is never cut and that the result does not depend on chunk order. Not true for the columns the pad itself clears: a canopy
 from an already decorated neighbouring chunk can be cut flat at the border. Author decision: only correct the text.
 
+## 2026-12-22 — Carved columns: check on real terrain (NeoForge, the same 16 bunkers, seed 20261203, old code and new)
+Columns of the yard with nothing solid at the level: old 182 in 4 bunkers, new 12 in 1 (village farmland, paths and plants placed afterwards).
+Blocks left above the level in the yard: bunker 2 and bunker 14 now 0; what remains elsewhere is decoration placed after the structure (huge mushrooms, melons,
+bamboo, cactus) and 2 columns of dirt in bunkers 1 and 7 (not investigated). Gaps still seen in the flat fill, sampled in bunkers 2, 7, 10, 12, 13 and 14: water or ice
+around (left on purpose), buried caves under a hill, villages and plants. Screenshots of bunker 2, old against new: the pieces of hill left in the yard are gone.
+Time spent in the terrain piece, summed over the worldgen threads: 390 s -> 194 s for the 16 bunkers (about 24 s -> 12 s each), from asking for the floor under water only in wet columns.
+Not measured: the rarity map's draw calls (S11, client).
+
