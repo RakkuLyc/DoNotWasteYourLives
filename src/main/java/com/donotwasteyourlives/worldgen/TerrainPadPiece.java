@@ -252,7 +252,9 @@ public class TerrainPadPiece extends StructurePiece {
      * A tree whose trunk was cut or buried here can leave its canopy in the air over columns this piece does not touch (and a canopy that a neighbouring chunk's trees
      * put over a column that was changed has the same problem). Around every removed log, within {@link #CANOPY_REACH}, vegetation that has no path (touching at a face, an edge or a corner) through other blocks down to
      * the ground is cleared. The path is searched in a bigger box than the one cleared, and vegetation at the edge of the searched box counts as held (the trunk may be farther),
-     * so a healthy tree is never touched. The result does not depend on the order in which the chunks of the piece are done: every chunk checks the surroundings of what it removes.
+     * so this step does not take a canopy that is still held. Every chunk checks the surroundings of what it removes.
+     * <p>Known limit, only visual: the columns the piece shapes are cleared of everything above the level, so the part of a tree that an already decorated neighbouring chunk
+     * put over them is removed, which can leave its canopy cut flat at the chunk border. What the trees look like there depends on the order the chunks were generated in.
      */
     private static void removeFloating(WorldGenLevel level, List<BlockPos> cutLogs) {
         if (cutLogs.isEmpty()) {

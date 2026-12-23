@@ -921,3 +921,7 @@ New GameTest `structuresGeneratedInWaterAreNotWaterlogged` in both editions (fai
 Also fixed there: the config reload tests left `maxLives = 13` in the test config file, so the following run failed the login clamp test.
 Structures already generated in a world do not change.
 
+## 2026-12-22 — Tree claims corrected (no behaviour change)
+The code and `CLAUDE.md` said a healthy tree is never cut and that the result does not depend on chunk order. Not true for the columns the pad itself clears: a canopy
+from an already decorated neighbouring chunk can be cut flat at the border. Author decision: only correct the text.
+
