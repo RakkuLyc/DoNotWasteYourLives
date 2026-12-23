@@ -31,7 +31,7 @@ abandoned in a hurry.
 A large, well-preserved military bunker built into the ground: a trench and a ramp lead to an armoured door, and inside there is an upper floor
 of sci-fi and military rooms and, below it, a big dark hall. Each bunker has **4 to 15 chests** spread over its two floors, and exactly **one of them holds a
 Glorified Heart**; the others hold seeds, food, potions, books, tools and now and then something valuable: diamonds, enchanted books, ender pearls, netherite and, rarely, a Totem of Undying or an enchanted golden apple. It generates on land only (never in oceans, rivers or on beaches),
-roughly once per 960x960 blocks by default (config `bunkerSpacingBlocks`), The ground is levelled under the building and in a flat yard 16 blocks long in front of the door. Around that, lower ground is filled up to the same level and higher ground is left as it is, so on a hillside the yard is cut into the hill, which stands behind it as a wall. In the big hall there is a wall of 10 metal blocks (gold most often, then iron, diamond rarely). Find one with
+roughly once per 960x960 blocks by default (config `bunkerSpacingBlocks`). The ground is levelled under the building and in a flat yard 16 blocks long in front of the door. Around that, lower ground is filled up to the same level and higher ground is left as it is, so on a hillside the yard is cut into the hill, which stands behind it as a wall. In the big hall there is a wall of 10 metal blocks (gold most often, then iron, diamond rarely). Find one with
 `/locate structure donotwasteyourlives:underground_bunker`.
 
 ## Labs and bunkers

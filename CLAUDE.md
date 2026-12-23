@@ -40,7 +40,7 @@ server (`neoforge.mods.toml`). Mod icon: `src/main/resources/logo.png` (the live
 Build: `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew build`.
 
 **Forge 1.20.1 edition** (`forge-1.20.1/`, Forge 47.4.22, Java 17, ForgeGradle): same mod id, version (1.0.0 in both, author decision 2026-12-22) and behaviour as the
-specification below; build with a Java 17 `JAVA_HOME` inside that folder. Differences: no trial chambers in 1.20.1; its own pool element so structures do not take up
+specification below; build with a Java 17 `JAVA_HOME` inside that folder. Differences: no trial chambers in 1.20.1; the bunker's enchanted book is never a treasure enchantment (no Mending), unlike NeoForge; a datapack or mod that replaces a vanilla chest table gets no Heart there; its own pool element so structures do not take up
 water (see Structures); `CommonConfigReload` publishes the lives values only from a complete config file. Its server tests are separate (62); history in `forge-1.20.1/NOTES.md`.
 Every change to behaviour is made in both editions.
 
@@ -220,7 +220,7 @@ Display name "Heart" (lang value only); the id stays `beating_heart`.
   GameTest `worstCaseTouchOfLabAndBunkerStaysWithinTheAcceptedAmount` reads the template files and the pad values and fails if the worst-case overlap grows beyond 4 (boxes) / 32 (with the terrain pad: the front margin 16 makes it 41 + (43 + 16 + 12) - 80; was 18 with margin 2; 32 accepted by the author, 2026-12-15), so a bigger template or pad forces a new decision.
   A 5- or 6-chunk zone would remove the touch but lose labs with small squares (256/256: 3.98% / 15.75%); option (c) was 5 chunks with `blend` 9 (not done).
 
-### Config screen (NeoForge: Structures, Lives, Hearts, Interface)
+### Config screen (Structures, Lives, Hearts, Interface)
 - Mods menu -> Do Not Waste Your Lives -> Config opens `client/config/ConfigScreen` (registered by the client-only entry point `client/DoNotWasteYourLivesClient`,
   `@Mod(dist = CLIENT)`, through `IConfigScreenFactory`; works without a world; the dedicated server never loads it). Text in `en_us.json` only (`screen.donotwasteyourlives.config.*`).
 - Look (`PanelStyle`): graphite background, metal plates with bevel, rivets and worn pixels, dark red lines, pulsing red light in the header, Minecraft font.
