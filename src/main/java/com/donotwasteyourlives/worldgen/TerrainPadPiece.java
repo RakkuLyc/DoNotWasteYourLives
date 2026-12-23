@@ -13,6 +13,7 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.VineBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -28,12 +29,16 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSeriali
   * {@code surface}, up to the edge of the piece (author decision 2026-12-15). That way the mouth of the ramp is at ground
   * level and the roof is covered, on hillsides too, and the ground around the structure is never lower than its level.
   * This piece must come BEFORE the structure's piece: the cut would erase whatever was above the level.
+ * <p>Where a cave or ravine opens at the surface the column still ends at the level: what stands above it is cut as usual and the hole gets
+ * a solid cap {@value #CAVE_CAP} blocks thick, in the material of the terrain around it; the cave below the cap stays (author decision 2026-12-22).
  */
 public class TerrainPadPiece extends StructurePiece {
     /** Vegetation or anything else left above the new surface (spilled in from a neighbouring chunk) is cleared up to this many blocks over it. */
     private static final int CLEAR_ABOVE = 40;
     /** When a tree trunk is removed, leaves, logs and vines left without a way down to the ground are cleared this far around it (a canopy reaches that far from its trunk). */
     private static final int CANOPY_REACH = 8;
+    /** Thickness of the solid layer that closes a cave or ravine opening at the level. */
+    private static final int CAVE_CAP = 3;
 
     private final int surface;
     private final BoundingBox pad;
@@ -92,58 +97,142 @@ public class TerrainPadPiece extends StructurePiece {
         int z1 = Math.min(chunkBox.maxZ(), boundingBox.maxZ());
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         List<BlockPos> cutLogs = new ArrayList<>(); // tree trunks this piece is about to remove or bury: their canopies may be left in the air
+        // All columns are read before any is changed: a hole takes its material from a whole column near it.
+        List<Column> columns = new ArrayList<>();
+        List<Column> whole = new ArrayList<>(); // dry columns with a solid block at the surface
         for (int x = x0; x <= x1; x++) {
             for (int z = z0; z <= z1; z++) {
-                int d = Math.max(outside(x, pad.minX(), pad.maxX()), outside(z, pad.minZ(), pad.maxZ()));
                 int top = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, level, randomState) - 1;
                 int bed = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, randomState) - 1;
-                int target = targetSurface(top, surface, d);
                 BlockState topState = level.getBlockState(p.set(x, top, z));
-                boolean wet = !topState.getFluidState().isEmpty();
-                if (wet && d > 0) {
-                    continue; // only the water under the pad is removed; rivers, lakes and sea around it stay as they are
-                }
-                if (target == top && !wet) {
-                    continue;
-                }
-                if (topState.isAir()) {
-                    continue; // void over the terrain (e.g. natural opening): leave it alone
-                }
-                // Lake or shallow water: the surface becomes dry land (the water must not flood the trench).
-                int ground = wet ? bed : top;
-                BlockState grass = wet ? Blocks.GRASS_BLOCK.defaultBlockState() : topState;
-                int highest = Math.max(top, target);
-                int scanTo = Math.min(highest + CLEAR_ABOVE, level.getMaxBuildHeight() - 1);
-                for (int y = Math.min(target, ground) + 1; y <= scanTo; y++) {
-                    if (level.getBlockState(p.set(x, y, z)).is(BlockTags.LOGS)) {
-                        cutLogs.add(p.immutable());
-                    }
-                }
-                if (target > ground) {
-                    BlockState below = level.getBlockState(p.set(x, ground - 1, z));
-                    BlockState filler = below.isAir() || !below.getFluidState().isEmpty() ? Blocks.DIRT.defaultBlockState() : below;
-                    for (int y = ground + 1; y < target; y++) {
-                        level.setBlock(p.set(x, y, z), filler, 2);
-                    }
-                    level.setBlock(p.set(x, target, z), grass, 2);
-                    for (int y = target + 1; y <= highest; y++) {
-                        level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
-                    }
-                } else {
-                    for (int y = target + 1; y <= highest; y++) {
-                        level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
-                    }
-                    level.setBlock(p.set(x, target, z), grass, 2);
-                }
-                // Anything still above the new surface (grass, leaves, logs that a neighbouring chunk put here before this piece ran) would float: clear it.
-                for (int y = highest + 1; y <= scanTo; y++) {
-                    if (!level.getBlockState(p.set(x, y, z)).isAir()) {
-                        level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
-                    }
+                Column column = new Column(x, z, top, bed, topState);
+                columns.add(column);
+                if (topState.getFluidState().isEmpty() && !topState.is(BlockTags.LEAVES) && !topState.is(BlockTags.LOGS)
+                    && topState.isCollisionShapeFullBlock(level, p)) {
+                    whole.add(column);
                 }
             }
         }
+        for (Column column : columns) {
+            int x = column.x(), z = column.z(), top = column.top(), bed = column.bed();
+            BlockState topState = column.topState();
+            int d = Math.max(outside(x, pad.minX(), pad.maxX()), outside(z, pad.minZ(), pad.maxZ()));
+            int target = targetSurface(top, surface, d);
+            boolean wet = !topState.getFluidState().isEmpty();
+            if (wet && d > 0) {
+                continue; // only the water under the pad is removed; rivers, lakes and sea around it stay as they are
+            }
+            if (topState.isAir()) {
+                capHole(level, x, z, top, d, material(x, z, whole), cutLogs);
+                continue;
+            }
+            if (target == top && !wet) {
+                continue;
+            }
+            // Lake or shallow water: the surface becomes dry land (the water must not flood the trench).
+            int ground = wet ? bed : top;
+            BlockState grass = wet ? Blocks.GRASS_BLOCK.defaultBlockState() : topState;
+            int highest = Math.max(top, target);
+            int scanTo = Math.min(highest + CLEAR_ABOVE, level.getMaxBuildHeight() - 1);
+            collectLogs(level, x, z, Math.min(target, ground) + 1, scanTo, cutLogs);
+            if (target > ground) {
+                BlockState below = level.getBlockState(p.set(x, ground - 1, z));
+                BlockState filler = below.isAir() || !below.getFluidState().isEmpty() ? Blocks.DIRT.defaultBlockState() : below;
+                for (int y = ground + 1; y < target; y++) {
+                    level.setBlock(p.set(x, y, z), filler, 2);
+                }
+                level.setBlock(p.set(x, target, z), grass, 2);
+                for (int y = target + 1; y <= highest; y++) {
+                    level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                }
+            } else {
+                for (int y = target + 1; y <= highest; y++) {
+                    level.setBlock(p.set(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                }
+                level.setBlock(p.set(x, target, z), grass, 2);
+            }
+            // Anything still above the new surface (grass, leaves, logs that a neighbouring chunk put here before this piece ran) would float: clear it.
+            clearAir(level, x, z, highest + 1, scanTo);
+        }
         removeFloating(level, cutLogs);
+    }
+
+    /** What a column looked like before this piece changed anything: {@code top} and {@code bed} are the generator's heights. */
+    private record Column(int x, int z, int top, int bed, BlockState topState) {}
+
+    /**
+     * A column where the generator says there is ground at {@code top} but a cave or ravine left air there. Inside the pad everything above
+     * the level is cut; outside it nothing is. In both, the last {@link #CAVE_CAP} blocks under the level (or under the old surface, when that
+     * is lower, and everything from there up) are made solid; deeper holes stay.
+     */
+    private void capHole(WorldGenLevel level, int x, int z, int top, int d, BlockState material, List<BlockPos> cutLogs) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        boolean clearAbove = d == 0 || top < surface;
+        int bottom = Math.min(top, surface) - CAVE_CAP + 1;
+        int scanTo = Math.min(Math.max(top, surface) + CLEAR_ABOVE, level.getMaxBuildHeight() - 1);
+        collectLogs(level, x, z, clearAbove ? bottom : surface, scanTo, cutLogs);
+        BlockState under = under(material);
+        for (int y = bottom; y < surface; y++) {
+            if (isHole(level.getBlockState(p.set(x, y, z)))) {
+                level.setBlock(p, under, 2);
+            }
+        }
+        if (clearAbove || isHole(level.getBlockState(p.set(x, surface, z)))) {
+            level.setBlock(p.set(x, surface, z), material, 2);
+        }
+        if (clearAbove) {
+            clearAir(level, x, z, surface + 1, scanTo);
+        }
+    }
+
+    private static boolean isHole(BlockState st) {
+        return st.canBeReplaced() || st.is(BlockTags.LEAVES) || st.is(BlockTags.LOGS);
+    }
+
+    /** The surface block of the nearest whole column (of this chunk), or grass if the chunk has none. */
+    private static BlockState material(int x, int z, List<Column> whole) {
+        BlockState best = Blocks.GRASS_BLOCK.defaultBlockState();
+        int bestDistance = Integer.MAX_VALUE;
+        for (Column c : whole) {
+            int distance = (c.x() - x) * (c.x() - x) + (c.z() - z) * (c.z() - z);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = c.topState();
+            }
+        }
+        return best;
+    }
+
+    /** What goes under a surface block, never one that falls. */
+    private static BlockState under(BlockState surfaceBlock) {
+        if (surfaceBlock.is(Blocks.SAND)) {
+            return Blocks.SANDSTONE.defaultBlockState();
+        }
+        if (surfaceBlock.is(Blocks.RED_SAND)) {
+            return Blocks.RED_SANDSTONE.defaultBlockState();
+        }
+        if (surfaceBlock.is(BlockTags.DIRT)) {
+            return Blocks.DIRT.defaultBlockState();
+        }
+        return surfaceBlock.getBlock() instanceof FallingBlock ? Blocks.STONE.defaultBlockState() : surfaceBlock;
+    }
+
+    private static void collectLogs(WorldGenLevel level, int x, int z, int fromY, int toY, List<BlockPos> cutLogs) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = fromY; y <= toY; y++) {
+            if (level.getBlockState(p.set(x, y, z)).is(BlockTags.LOGS)) {
+                cutLogs.add(p.immutable());
+            }
+        }
+    }
+
+    private static void clearAir(WorldGenLevel level, int x, int z, int fromY, int toY) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = fromY; y <= toY; y++) {
+            if (!level.getBlockState(p.set(x, y, z)).isAir()) {
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+        }
     }
 
     /** 0 air, 1 ground (any solid block or fluid), 2 vegetation (leaves, logs, plants, vines). */

@@ -29,6 +29,9 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.flat.FlatLayerInfo;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
@@ -439,5 +442,102 @@ public final class BunkerGameTests {
             .get(ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "underground_bunker"));
         check(helper, structure instanceof com.donotwasteyourlives.worldgen.AdaptedJigsawStructure, "bunker structure is " + structure);
         helper.succeed();
+    }
+
+    /**
+     * A cave or ravine that opens at the surface (the generator says there is ground, the world has none) must still end at the level: solid blocks left
+     * above it inside the pad are cut, and the hole gets a solid cap at the level, in the surface material of the terrain around it, while the cave
+     * below stays. Outside the pad nothing is cut.
+     */
+    @GameTest(template = TEMPLATE)
+    public static void terrainPadCapsCarvedColumns(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        int x0 = origin.getX(), z = origin.getZ(), s = 100;
+        // columns: 0..2 inside the pad, 3..5 outside it; in each group: whole, hole 2 deep, hole 20 deep
+        int[] depth = {0, 2, 20, 0, 2, 20};
+        for (int natural : new int[] {s + 8, s, s - 6}) {
+            var generator = flatGenerator(level, natural);
+            var piece = new com.donotwasteyourlives.worldgen.TerrainPadPiece(new BoundingBox(x0, 0, z, x0 + 5, 200, z), s,
+                new BoundingBox(x0, 0, z, x0 + 2, 200, z));
+            List<List<BlockState>> results = new ArrayList<>();
+            for (boolean split : new boolean[] {false, true}) {
+                carvedColumns(level, x0, z, natural, depth);
+                List<BoundingBox> chunks = split
+                    ? List.of(new BoundingBox(x0 + 3, 0, z, x0 + 5, 200, z), new BoundingBox(x0, 0, z, x0 + 2, 200, z))
+                    : List.of(new BoundingBox(x0, 0, z, x0 + 5, 200, z));
+                for (BoundingBox chunk : chunks) {
+                    piece.postProcess(level, level.structureManager(), generator, level.getRandom(), chunk, new ChunkPos(origin), origin);
+                }
+                List<BlockState> snapshot = new ArrayList<>();
+                for (int i = 0; i < depth.length; i++) {
+                    for (int y = s - 30; y <= s + 12; y++) {
+                        snapshot.add(level.getBlockState(new BlockPos(x0 + i, y, z)));
+                    }
+                }
+                results.add(snapshot);
+            }
+            check(helper, results.get(0).equals(results.get(1)), "natural " + natural + ": the result depends on how the piece is split into chunks");
+
+            for (int i = 0; i < depth.length; i++) {
+                String where = "natural " + natural + ", column " + i + " (" + (i < 3 ? "pad" : "outside") + ", hole " + depth[i] + ")";
+                boolean inPad = i < 3;
+                int floor = natural - depth[i]; // highest solid block before the piece ran
+                boolean reachesLevel = depth[i] > 0 && floor < s;
+                if (!inPad && natural > s) {
+                    for (int y = s + 1; y <= natural; y++) {
+                        boolean air = level.getBlockState(new BlockPos(x0 + i, y, z)).isAir();
+                        check(helper, air == (y > floor), where + ": terrain above the level outside the pad changed at y " + y);
+                    }
+                } else {
+                    for (int y = s + 1; y <= s + 12; y++) {
+                        check(helper, level.getBlockState(new BlockPos(x0 + i, y, z)).isAir(), where + ": something is left above the level at y " + y);
+                    }
+                }
+                if (!inPad && natural > s && !reachesLevel) {
+                    continue; // nothing to do there: the column keeps its own blocks
+                }
+                check(helper, level.getBlockState(new BlockPos(x0 + i, s, z)).is(Blocks.SAND), where + ": surface is "
+                    + level.getBlockState(new BlockPos(x0 + i, s, z)) + ", expected the sand around it");
+                for (int y = s - 1; y >= s - 2; y--) {
+                    BlockState below = level.getBlockState(new BlockPos(x0 + i, y, z));
+                    check(helper, !below.isAir() && !(below.getBlock() instanceof net.minecraft.world.level.block.FallingBlock),
+                        where + ": no solid support at y " + y + " (" + below + ")");
+                }
+                if (depth[i] == 20) {
+                    // the cap is 3 blocks, measured from the level or from the old surface, whichever is lower; the cave below stays
+                    int underCap = Math.min(natural, s) - 3;
+                    check(helper, level.getBlockState(new BlockPos(x0 + i, underCap, z)).isAir(), where + ": the cave was filled below y " + underCap);
+                }
+            }
+
+            // a chunk with no whole column to copy from: grass over dirt
+            carvedColumns(level, x0, z, natural, new int[] {20});
+            piece.postProcess(level, level.structureManager(), generator, level.getRandom(), new BoundingBox(x0, 0, z, x0, 200, z),
+                new ChunkPos(origin), origin);
+            check(helper, level.getBlockState(new BlockPos(x0, s, z)).is(Blocks.GRASS_BLOCK), "natural " + natural + ": lone hole has no grass on top");
+            check(helper, level.getBlockState(new BlockPos(x0, s - 1, z)).is(Blocks.DIRT), "natural " + natural + ": lone hole has no dirt under the grass");
+        }
+        carvedColumns(level, x0, z, s - 40, depth); // leave nothing behind
+        helper.succeed();
+    }
+
+    private static FlatLevelSource flatGenerator(ServerLevel level, int top) {
+        var plains = level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.PLAINS);
+        var settings = new FlatLevelGeneratorSettings(java.util.Optional.empty(), plains, List.of());
+        settings.getLayersInfo().add(new FlatLayerInfo(top - level.getMinBuildHeight() + 1, Blocks.STONE));
+        settings.updateLayers();
+        return new FlatLevelSource(settings);
+    }
+
+    /** Stone up to {@code natural} with sand on top, then an open hole {@code depth[i]} deep in column i. */
+    private static void carvedColumns(ServerLevel level, int x0, int z, int natural, int[] depth) {
+        for (int i = 0; i < depth.length; i++) {
+            for (int y = 60; y <= 150; y++) {
+                BlockState state = y > natural - depth[i] || y < 66 ? Blocks.AIR.defaultBlockState()
+                    : y == natural ? Blocks.SAND.defaultBlockState() : Blocks.STONE.defaultBlockState();
+                level.setBlock(new BlockPos(x0 + i, y, z), state, 2);
+            }
+        }
     }
 }

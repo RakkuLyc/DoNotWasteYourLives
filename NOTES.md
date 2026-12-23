@@ -907,3 +907,10 @@ Each of the pure-logic bugs got a test that failed first (3 new JUnit tests, 67 
 Checked in the real client, both editions, with a throw-away script in a copy of the project (not committed): arrows on all 9 sliders, the 75% sentence, the footer at 1280x720, 854x480 and 640x480, F1 for longer than the phrase (nothing appears) and for 40 ticks (the rest shows), and the pulse changing at game time 1,000,000,000.
 Known limit: at GUI width 320 the invalid status does not fit in the footer; the field's red error and the Apply tooltip remain (tooltip text checked on NeoForge only).
 Tests: NeoForge 67 JUnit and 58 GameTests, Forge 67 JUnit and 63 GameTests, all pass.
+
+## 2026-12-22 — Release preparation: world generation, carved columns under the bunker (both editions)
+A column whose surface a cave or ravine had opened was skipped by `TerrainPadPiece` (the block at the generator's height was air).
+Measured before the fix on 16 natural bunkers (seed 20261203, NeoForge dedicated server): solid pillars left in the yard in 2 bunkers (up to 18 blocks), open holes
+inside the pad in 4 (up to 24 deep) and in the flat fill in 9 (up to 39 deep).
+Author decision: cap the holes at ground level (not fill them to the bottom, not leave them). New GameTest `terrainPadCapsCarvedColumns` failed first.
+
