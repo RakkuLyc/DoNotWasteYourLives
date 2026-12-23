@@ -54,6 +54,7 @@ public final class ConfigReloadGameTests {
             LivesConfig.setStartingLives(start);
             LivesConfig.setMaxLives(max);
             LivesConfig.setHeartChestChance(chance);
+            LivesConfig.save(); // the tests write other values straight to the file: leave it as it was for the next run
         }
         helper.succeed();
     }
