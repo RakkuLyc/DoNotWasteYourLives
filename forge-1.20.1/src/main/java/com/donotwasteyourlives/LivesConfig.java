@@ -32,7 +32,7 @@ public final class LivesConfig {
                      "Players who already have more than this are cut down to it immediately or on their next login.")
             .defineInRange("maxLives", DEFAULT_LIVES, MIN_LIVES, MAX_LIVES);
         HEART_CHEST_CHANCE = b
-            .comment("Chance (0.0 to 1.0) that each structure chest contains a Beating Heart (+1 life).",
+            .comment("Chance (0.0 to 1.0) that an eligible vanilla structure chest contains a Heart (+1 life).",
                      "Applies to the next loot roll, including unopened chests.")
             .defineInRange("heartChestChance", DEFAULT_HEART_CHANCE, 0.0, 1.0);
         LAB_SPACING = b

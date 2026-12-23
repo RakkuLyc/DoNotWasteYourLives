@@ -933,3 +933,8 @@ around (left on purpose), buried caves under a hill, villages and plants. Screen
 Time spent in the terrain piece, summed over the worldgen threads: 390 s -> 194 s for the 16 bunkers (about 24 s -> 12 s each), from asking for the floor under water only in wet columns.
 Not measured: the rarity map's draw calls (S11, client).
 Open, older than this stage (same with the old code): in bunker 2, flowing water comes out of the cut wall and spreads over part of the yard. Cause not checked.
+
+## 2026-12-22 — Release preparation: metadata and texts
+Author decisions: version 1.0.0 in both editions (the Forge port was 1.1.0); require NeoForge 21.1.219, the only version built and tested.
+Both jars now carry `LICENSE`; the mod description says that a Glorified Heart brings a player back; the `heartChestChance` comment says "Heart" and "eligible vanilla structure chest";
+"1 lives" in the config screen is now "1 life" (the new singular strings were not looked at in the game).

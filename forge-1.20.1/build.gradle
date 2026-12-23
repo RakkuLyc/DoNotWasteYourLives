@@ -55,6 +55,7 @@ processResources {
 
 jar {
     exclude '**/gametest/**', '**/structures/empty.nbt'
+    from('../LICENSE') // the MIT license asks for the notice in every copy
     finalizedBy 'reobfJar'
 }
 test { useJUnitPlatform() }

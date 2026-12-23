@@ -8,13 +8,13 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="RakkuLyc"
 logoFile="logo.png"
-description='''Limited lives. When they run out, you become a spectator for good.'''
+description='''Limited lives. When they run out, you are locked in spectator mode until another player brings you back with a Glorified Heart.'''
 
 # The mod must be on the client AND on the server (the counter on screen depends on both).
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
-versionRange="[21.1.0,)"
+versionRange="[${neo_version},)"
 ordering="NONE"
 side="BOTH"
 

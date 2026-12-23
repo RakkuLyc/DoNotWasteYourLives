@@ -135,7 +135,8 @@ public class ConfigScreen extends Screen {
                     }
                 },
                 Component.translatable(K + "lower.title"),
-                Component.translatable(K + "lower.message", lives.pendingMax(), lives.savedMax()),
+                lives.pendingMax() == 1 ? Component.translatable(K + "lower.message.one", lives.savedMax())
+                    : Component.translatable(K + "lower.message", lives.pendingMax(), lives.savedMax()),
                 Component.translatable(K + "lower.yes", lives.pendingMax()), Component.translatable(K + "discard.no")));
             return;
         }

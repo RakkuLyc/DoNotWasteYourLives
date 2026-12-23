@@ -8,7 +8,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 logoFile="logo.png"
 authors="RakkuLyc"
-description='''Limited lives. When they run out, you become a spectator for good.'''
+description='''Limited lives. When they run out, you are locked in spectator mode until another player brings you back with a Glorified Heart.'''
 
 # The mod must be on the client AND on the server (the counter on screen depends on both).
 [[dependencies.${mod_id}]]

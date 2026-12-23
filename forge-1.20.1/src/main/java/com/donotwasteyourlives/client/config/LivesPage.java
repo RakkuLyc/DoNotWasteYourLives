@@ -39,7 +39,7 @@ public final class LivesPage extends ConfigPage {
                 int v = ConfigValues.parseInt(t, lo, hi);
                 return v > 0 ? (double) v : null;
             },
-            v -> Integer.toString((int) v), v -> Component.translatable(K + "lives.value", (int) v),
+            v -> Integer.toString((int) v), v -> (int) v == 1 ? Component.translatable(K + "lives.value.one") : Component.translatable(K + "lives.value", (int) v),
             t -> t.chars().allMatch(Character::isDigit), Component.translatable(K + key + ".tooltip"),
             Component.translatable(K + "lives.field.tooltip", lo, hi), initial, this::changed);
     }

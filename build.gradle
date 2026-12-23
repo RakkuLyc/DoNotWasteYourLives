@@ -134,6 +134,9 @@ dependencies {
 
 tasks.withType(Test).configureEach { useJUnitPlatform() }
 
+// The MIT license asks for the notice in every copy.
+tasks.named('jar') { from('LICENSE') }
+
 tasks.withType(ProcessResources).configureEach {
     var props = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
                  neo_version: neo_version, minecraft_version: minecraft_version]
