@@ -1,9 +1,13 @@
 # Do Not Waste Your Lives
 
-NeoForge 1.21.1 mod: each player has a limited number of lives (config `startingLives`, 1–15, default 5, and `maxLives`, the most anyone can hold, 1–15, default 5; if `startingLives` is above `maxLives` the cap is used). The rarity of the lab and the bunker is also configurable (`labSpacingBlocks`, `bunkerSpacingBlocks`). Edits to `config/donotwasteyourlives-common.toml` apply while the game runs: new chunks follow the new rarity (structures already generated stay), the heart chance applies to the next chest opened, and a lowered `maxLives` cuts players down at once.
-At 0 lives the player is locked in Spectator mode. The world is never deleted.
+Editions: **NeoForge 21.1.219 or newer for Minecraft 1.21.1** (Java 21) and **Forge 47.4.22 or newer for Minecraft 1.20.1** (Java 17). Install the mod on the
+server **and** on every client.
+
+Each player has a limited number of lives (config `startingLives`, 1–15, default 5, and `maxLives`, the most anyone can hold, 1–15, default 5; if `startingLives` is above `maxLives` the cap is used). The rarity of the lab and the bunker is also configurable (`labSpacingBlocks`, `bunkerSpacingBlocks`). Edits to `config/donotwasteyourlives-common.toml` apply while the game runs: new chunks follow the new rarity (structures already generated stay), the heart chance applies to the next chest opened, and a lowered `maxLives` cuts players down at once.
+At 0 lives the player is locked in Spectator mode until another player uses a Glorified Heart. The world is never deleted.
+**Playing alone, 0 lives is the end of that world's run:** a spectator cannot use items, nobody else can revive you and there is no command for it.
 **Hardcore worlds are not supported:** there the game itself puts you in Spectator after the first death, however many lives you have left.
-A life is recovered with the **Heart** item (+1 life for whoever uses it), found in structure chests and in the
+A life is recovered with the **Heart** item (+1 life for whoever uses it), found in some vanilla structure chests and in the
 **Abandoned Laboratory**. The **Glorified Heart** gives +1 life to every online player and brings back everyone who
 is at 0 lives; it is found in the **Underground Bunker**. Machines of other mods cannot use it.
 
@@ -22,28 +26,12 @@ seeds and food, potions and potion ingredients, paper and books, tools and some 
 blocks of gold (most often), iron and diamond (rarely), always filled from the bottom row up. The lab was
 abandoned in a hurry.
 
-## Build
-
-Requires Java 21.
-
-```
-./gradlew build          # jar in build/libs/
-./gradlew test           # unit tests
-./gradlew runGameTestServer
-```
-
-See `NOTES.md` for design decisions, how it works and what is tested.
-
-## License
-
-MIT, see `LICENSE`.
-
 ## Underground Bunker
 
 A large, well-preserved military bunker built into the ground: a trench and a ramp lead to an armoured door, and inside there is an upper floor
 of sci-fi and military rooms and, below it, a big dark hall. Each bunker has **4 to 15 chests** spread over its two floors, and exactly **one of them holds a
 Glorified Heart**; the others hold seeds, food, potions, books, tools and now and then something valuable: diamonds, enchanted books, ender pearls, netherite and, rarely, a Totem of Undying or an enchanted golden apple. It generates on land only (never in oceans, rivers or on beaches),
-roughly once per 960x960 blocks by default (config `bunkerSpacingBlocks`), and the ground around it is raised to the level of the entrance (lower ground is filled up, higher ground is left as it is) and the ground is levelled under the building and in a flat yard 16 blocks long in front of the door, so on a hillside the yard is cut into the hill and the hill stands behind it as a wall. In the big hall there is a wall of 10 metal blocks (gold most often, then iron, diamond rarely). Find one with
+roughly once per 960x960 blocks by default (config `bunkerSpacingBlocks`), The ground is levelled under the building and in a flat yard 16 blocks long in front of the door. Around that, lower ground is filled up to the same level and higher ground is left as it is, so on a hillside the yard is cut into the hill, which stands behind it as a wall. In the big hall there is a wall of 10 metal blocks (gold most often, then iron, diamond rarely). Find one with
 `/locate structure donotwasteyourlives:underground_bunker`.
 
 ## Labs and bunkers
@@ -68,3 +56,19 @@ Main menu -> Mods -> Do Not Waste Your Lives -> Config (no world needed; in a wo
 **Apply** saves every page (only the values you changed); **Cancel** or Esc asks before throwing away unsaved changes; **Restore defaults** fills the current page
 with its defaults (press Apply to keep them). Structures, Lives and Hearts are decided by the server in multiplayer; Interface is only for your computer.
 Changed in a world, they act at once: lowering the maximum lives cuts the lives of players who hold more, so the screen asks for a confirmation first.
+
+## Build
+
+The NeoForge edition is at the root of the repository (Java 21); the Forge edition is in `forge-1.20.1/` (Java 17). In either folder:
+
+```
+./gradlew build          # jar in build/libs/
+./gradlew test           # unit tests
+./gradlew runGameTestServer
+```
+
+See `NOTES.md` for design decisions, how it works and what is tested.
+
+## License
+
+MIT, see `LICENSE`.
