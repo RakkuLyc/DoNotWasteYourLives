@@ -336,7 +336,7 @@ public class ConfigScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
         super.render(g, mouseX, mouseY, partialTick);
-        PanelStyle.led(g, 8, 9, true, Util.getMillis());
+        PanelStyle.led(g, 8, 9, Util.getMillis());
         g.drawString(font, title, 18, 8, PanelStyle.TEXT, true);
         Component section = Component.translatable(K + (currentPage().serverSide() ? "scope.server" : "scope.client"), currentPage().title());
         if (font.width(title) + font.width(section) + 40 < width) {

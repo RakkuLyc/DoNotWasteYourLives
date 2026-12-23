@@ -4,15 +4,7 @@ import com.donotwasteyourlives.DoNotWasteYourLives;
 import com.donotwasteyourlives.LivesConfig;
 import com.donotwasteyourlives.worldgen.ConfigurableSpreadPlacement;
 import com.donotwasteyourlives.worldgen.SpreadMath;
-import net.minecraft.core.QuartPos;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.Climate;
-import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
-import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
-import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -29,7 +21,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class SpreadGameTests {
     private static final String TEMPLATE = "empty";
-    private static final int EXCL = com.donotwasteyourlives.worldgen.RaritySimulator.EXCLUSION_CHUNKS;
     private static final int LAB_SALT = 1884520731;
     private static final int BUNKER_SALT = 1597730843;
 
@@ -112,142 +103,6 @@ public final class SpreadGameTests {
         System.out.println("[SPREAD] relocation: " + bunkerSpots + " bunker spots never blocked; " + labSpots + " lab spots all accepted, " + moved + " of them moved away from a bunker");
         check(helper, moved > 0, "no lab spot needed to move: the test did not cover the case");
         helper.succeed();
-    }
-
-    /** Only measures and records (does not fail): what fraction of the bunker candidates falls EXCLUSION_CHUNKS chunks or less from a laboratory candidate, for each laboratory size. */
-    @GameTest(template = TEMPLATE)
-    public static void measureBunkerSuppressionByLabSpacing(GameTestHelper helper) {
-        RandomSpreadStructurePlacement bunker = new RandomSpreadStructurePlacement(60, 24, RandomSpreadType.LINEAR, BUNKER_SALT);
-        int[] labBlocks = {640, 500, 400, 300, 256, 200, 128};
-        StringBuilder out = new StringBuilder("[SPREAD-MEASURE] bunker 960 blocks, exclusion " + com.donotwasteyourlives.worldgen.RaritySimulator.EXCLUSION_CHUNKS + " chunks, blocked share by lab square:");
-        for (int blocks : labBlocks) {
-            int spacing = SpreadMath.spacingChunks(blocks);
-            RandomSpreadStructurePlacement lab = new RandomSpreadStructurePlacement(spacing, SpreadMath.separationChunks(spacing), RandomSpreadType.LINEAR, LAB_SALT);
-            int total = 0, blocked = 0;
-            for (long seed : new long[] {1L, 123456789L, -987654321L}) {
-                for (int rx = -60; rx < 60; rx++) {
-                    for (int rz = -60; rz < 60; rz++) {
-                        ChunkPos c = bunker.getPotentialStructureChunk(seed, rx * 60, rz * 60);
-                        total++;
-                        boolean hit = false;
-                        for (int dx = -EXCL; dx <= EXCL && !hit; dx++) {
-                            for (int dz = -EXCL; dz <= EXCL && !hit; dz++) {
-                                ChunkPos l = lab.getPotentialStructureChunk(seed, c.x + dx, c.z + dz);
-                                hit = l.x == c.x + dx && l.z == c.z + dz;
-                            }
-                        }
-                        if (hit) {
-                            blocked++;
-                        }
-                    }
-                }
-            }
-            out.append(String.format(" %d->%.0f%%", blocks, 100.0 * blocked / total));
-        }
-        System.out.println(out);
-        helper.succeed();
-    }
-
-    /**
-      * Measures alternative B: the bunker would only be blocked by laboratory points that can really spawn (biome of the has_abandoned_lab list,
-      * seen at sea level, 63, at the centre of the chunk). Uses the default world's biome generator with fixed seeds. Only records, does not fail.
-     */
-    @GameTest(template = TEMPLATE, timeoutTicks = 2400)
-    public static void measureAlternativeBOnlyCountLabsInValidBiomes(GameTestHelper helper) {
-        var access = helper.getLevel().registryAccess();
-        var list = access.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-            .getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
-        MultiNoiseBiomeSource source = MultiNoiseBiomeSource.createFromPreset(list);
-        TagKey<Biome> valid = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(DoNotWasteYourLives.MOD_ID, "has_abandoned_lab"));
-        RandomSpreadStructurePlacement bunker = new RandomSpreadStructurePlacement(60, 24, RandomSpreadType.LINEAR, BUNKER_SALT);
-        int[] labBlocks = {640, 500, 400, 300, 256, 200, 128};
-        long[] seeds = {1L, 123456789L, -987654321L};
-        int[] total = new int[labBlocks.length], blockedNow = new int[labBlocks.length], blockedB = new int[labBlocks.length];
-        int[] labHits = new int[labBlocks.length], labHitsValid = new int[labBlocks.length];
-        int bunkerSpots = 0, bunkerSpotsValid = 0;
-        for (long seed : seeds) {
-            Climate.Sampler sampler = RandomState.create(access.asGetterLookup(), NoiseGeneratorSettings.OVERWORLD, seed).sampler();
-            for (int rx = -45; rx < 45; rx++) {
-                for (int rz = -45; rz < 45; rz++) {
-                    ChunkPos c = bunker.getPotentialStructureChunk(seed, rx * 60, rz * 60);
-                    bunkerSpots++;
-                    if (validAt(source, sampler, valid, c)) {
-                        bunkerSpotsValid++;
-                    }
-                    for (int i = 0; i < labBlocks.length; i++) {
-                        int spacing = SpreadMath.spacingChunks(labBlocks[i]);
-                        RandomSpreadStructurePlacement lab = new RandomSpreadStructurePlacement(spacing, SpreadMath.separationChunks(spacing), RandomSpreadType.LINEAR, LAB_SALT);
-                        total[i]++;
-                        boolean any = false, anyValid = false;
-                        for (int dx = -EXCL; dx <= EXCL; dx++) {
-                            for (int dz = -EXCL; dz <= EXCL; dz++) {
-                                ChunkPos l = lab.getPotentialStructureChunk(seed, c.x + dx, c.z + dz);
-                                if (l.x == c.x + dx && l.z == c.z + dz) {
-                                    any = true;
-                                    labHits[i]++;
-                                    if (validAt(source, sampler, valid, l)) {
-                                        anyValid = true;
-                                        labHitsValid[i]++;
-                                    }
-                                }
-                            }
-                        }
-                        blockedNow[i] += any ? 1 : 0;
-                        blockedB[i] += anyValid ? 1 : 0;
-                    }
-                }
-            }
-        }
-        StringBuilder out = new StringBuilder(String.format("[SPREAD-MEASURE-B] %d bunker spots (3 seeds), %.0f%% of them in a valid biome. lab square -> bunker spots lost: now / with B; lab spots in the window that are in a valid biome:",
-            bunkerSpots, 100.0 * bunkerSpotsValid / bunkerSpots));
-        for (int i = 0; i < labBlocks.length; i++) {
-            out.append(String.format(" [%d: %.0f%% / %.0f%%, valid %.0f%%]", labBlocks[i], 100.0 * blockedNow[i] / total[i], 100.0 * blockedB[i] / total[i],
-                labHits[i] == 0 ? 0.0 : 100.0 * labHitsValid[i] / labHits[i]));
-        }
-        System.out.println(out);
-        helper.succeed();
-    }
-
-    /** Measures alternative C: with the priority inverted, what fraction of the LABORATORY points falls EXCLUSION_CHUNKS chunks or less from a bunker point. */
-    @GameTest(template = TEMPLATE)
-    public static void measureAlternativeCLabsLostNearBunkers(GameTestHelper helper) {
-        int[] labBlocks = {640, 500, 400, 300, 256, 200, 128};
-        int[] bunkerBlocks = {960, 500};
-        StringBuilder out = new StringBuilder("[SPREAD-MEASURE-C] lab spots lost near a bunker spot (any bunker spot counted, even in ocean):");
-        for (int bb : bunkerBlocks) {
-            int bs = SpreadMath.spacingChunks(bb);
-            RandomSpreadStructurePlacement bunker = new RandomSpreadStructurePlacement(bs, SpreadMath.separationChunks(bs), RandomSpreadType.LINEAR, BUNKER_SALT);
-            out.append(" bunker ").append(bb).append(":");
-            for (int lb : labBlocks) {
-                int ls = SpreadMath.spacingChunks(lb);
-                RandomSpreadStructurePlacement lab = new RandomSpreadStructurePlacement(ls, SpreadMath.separationChunks(ls), RandomSpreadType.LINEAR, LAB_SALT);
-                int total = 0, lost = 0;
-                for (long seed : new long[] {1L, 123456789L, -987654321L}) {
-                    int regions = Math.max(40, 2400 / ls);
-                    for (int rx = -regions; rx < regions; rx++) {
-                        for (int rz = -regions; rz < regions; rz++) {
-                            ChunkPos c = lab.getPotentialStructureChunk(seed, rx * ls, rz * ls);
-                            total++;
-                            boolean hit = false;
-                            for (int dx = -EXCL; dx <= EXCL && !hit; dx++) {
-                                for (int dz = -EXCL; dz <= EXCL && !hit; dz++) {
-                                    ChunkPos b = bunker.getPotentialStructureChunk(seed, c.x + dx, c.z + dz);
-                                    hit = b.x == c.x + dx && b.z == c.z + dz;
-                                }
-                            }
-                            lost += hit ? 1 : 0;
-                        }
-                    }
-                }
-                out.append(String.format(" [lab %d: %.1f%%]", lb, 100.0 * lost / total));
-            }
-        }
-        System.out.println(out);
-        helper.succeed();
-    }
-
-    private static boolean validAt(MultiNoiseBiomeSource source, Climate.Sampler sampler, TagKey<Biome> valid, ChunkPos c) {
-        return source.getNoiseBiome(QuartPos.fromBlock(c.getMiddleBlockX()), QuartPos.fromBlock(63), QuartPos.fromBlock(c.getMiddleBlockZ()), sampler).is(valid);
     }
 
     private static void compare(GameTestHelper helper, RandomSpreadStructurePlacement actual, RandomSpreadStructurePlacement expected,

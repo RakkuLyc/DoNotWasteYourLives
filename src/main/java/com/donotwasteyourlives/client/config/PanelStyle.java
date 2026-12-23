@@ -54,16 +54,11 @@ public final class PanelStyle {
         g.fill(x, y, x + w, y + h, fill);
     }
 
-    /** Status light; pulses slowly when {@code on}. */
-    public static void led(GuiGraphics g, int x, int y, boolean on, long millis) {
-        int c;
-        if (on) {
-            double t = 0.5 + 0.5 * Math.sin(millis / 450.0);
-            int r = 0x90 + (int) (0x5F * t);
-            c = 0xFF000000 | r << 16 | 0x1A << 8 | 0x1A;
-        } else {
-            c = 0xFF3A1010;
-        }
+    /** Status light; pulses slowly. */
+    public static void led(GuiGraphics g, int x, int y, long millis) {
+        double t = 0.5 + 0.5 * Math.sin(millis / 450.0);
+        int r = 0x90 + (int) (0x5F * t);
+        int c = 0xFF000000 | r << 16 | 0x1A << 8 | 0x1A;
         g.fill(x - 1, y - 1, x + 5, y + 5, OUTLINE);
         g.fill(x, y, x + 4, y + 4, c);
         g.fill(x, y, x + 1, y + 1, 0x80FFFFFF);

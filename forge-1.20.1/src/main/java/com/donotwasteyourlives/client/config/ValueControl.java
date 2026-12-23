@@ -81,10 +81,6 @@ public final class ValueControl {
         return slider;
     }
 
-    public Component name() {
-        return name;
-    }
-
     /** Sets the value from code (Restore defaults, a quick-fix button, dragging in a preview). */
     public void set(double v) {
         value = v;

@@ -2,14 +2,11 @@ package com.donotwasteyourlives.gametest;
 
 import com.donotwasteyourlives.DoNotWasteYourLives;
 import com.donotwasteyourlives.HudConfig;
-import com.donotwasteyourlives.ModAttachments;
 import com.donotwasteyourlives.client.ClientLivesState;
 import com.donotwasteyourlives.client.HudLayout;
 import com.donotwasteyourlives.client.HudPositionScreen;
 import com.donotwasteyourlives.client.LivesHud;
-import com.donotwasteyourlives.lives.LivesManager;
 import com.mojang.logging.LogUtils;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;

@@ -938,3 +938,9 @@ Open, older than this stage (same with the old code): in bunker 2, flowing water
 Author decisions: version 1.0.0 in both editions (the Forge port was 1.1.0); require NeoForge 21.1.219, the only version built and tested.
 Both jars now carry `LICENSE`; the mod description says that a Glorified Heart brings a player back; the `heartChestChance` comment says "Heart" and "eligible vanilla structure chest";
 "1 lives" in the config screen is now "1 life" (the new singular strings were not looked at in the game).
+
+## 2026-12-22 — Release preparation: cleanup and documents
+Removed (author decision): the one-off client scripts for overlap, lab relocation and the bare structure, and the 3 spread tests that only printed measurements
+(NeoForge 60 -> 57 server tests, Forge 65 -> 62). Also an unused method, the unused "off" state of the status light and unused imports. Not done: the GameTest-only
+`withSimulationSpacing` still ships in the Forge jar; duplicated test helpers stay. README and CLAUDE.md now cover the Forge edition; the stale 57/18 block reach
+numbers in CLAUDE.md are now 71/32.
