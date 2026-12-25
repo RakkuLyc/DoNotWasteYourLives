@@ -154,7 +154,7 @@ vanilla-style seeds and food; spacing **40 chunks** ("less rare"); do it now. As
 ## Build / test (always with Java 21)
 - `JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew build` -> `build/libs/donotwasteyourlives-neoforge-1.21.1-1.0.0.jar`
 - `./gradlew test` -> 67 JUnit tests.
-- `./gradlew runGameTestServer` -> 57 server tests (see "Verification tools" in `CLAUDE.md`).
+- `./gradlew runGameTestServer` -> 57 server tests.
 
 ## Tested
 - 2026-11-26: `./gradlew clean build runGameTestServer` OK; JAR ~32 KB with no test code.

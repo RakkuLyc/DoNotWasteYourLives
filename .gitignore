@@ -8,3 +8,5 @@ run/
 .*.kate-swp
 # Internal working report, kept only on this computer
 /CLEANUP-REPORT.md
+# Working rules and notes for the assistant, kept only on this computer
+/CLAUDE.md
